@@ -9,23 +9,25 @@ export function useRoom(roomCode: string) {
 
   const fetchRoster = useCallback(() => {
     // In V1 boilerplate, fetch current roster Mock data
-    setPlayers([
-      {
-        id: "1",
-        room_id: "test-room",
-        session_token: "mock-token",
-        display_name: "Mock Host",
-        avatar_color: "#5DCAA5",
-        class_id: "webdev",
-        hp: 100,
-        ap: 3,
-        cards_remaining: 6,
-        is_crashed: false,
-        is_host: true,
-        joined_at: new Date().toISOString(),
-      },
-    ]);
-    setIsLoading(false);
+    setTimeout(() => {
+      setPlayers([
+        {
+          id: "1",
+          room_id: "test-room",
+          session_token: "mock-token",
+          display_name: "Mock Host",
+          avatar_color: "#5DCAA5",
+          class_id: "webdev",
+          hp: 100,
+          ap: 3,
+          cards_remaining: 6,
+          is_crashed: false,
+          is_host: true,
+          joined_at: new Date().toISOString(),
+        },
+      ]);
+      setIsLoading(false);
+    }, 0);
   }, []);
 
   useEffect(() => {

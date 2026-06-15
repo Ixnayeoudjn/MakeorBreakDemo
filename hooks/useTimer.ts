@@ -3,12 +3,14 @@
 import { useState, useEffect, useCallback } from "react";
 
 export function useTimer(initialSeconds: number, onTimeout?: () => void) {
+  const [prevInitialSeconds, setPrevInitialSeconds] = useState(initialSeconds);
   const [timeLeft, setTimeLeft] = useState(initialSeconds);
   const [isRunning, setIsRunning] = useState(false);
 
-  useEffect(() => {
+  if (initialSeconds !== prevInitialSeconds) {
+    setPrevInitialSeconds(initialSeconds);
     setTimeLeft(initialSeconds);
-  }, [initialSeconds]);
+  }
 
   useEffect(() => {
     if (!isRunning || timeLeft <= 0) {

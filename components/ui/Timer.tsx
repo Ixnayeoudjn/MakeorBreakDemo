@@ -13,11 +13,13 @@ export const Timer: React.FC<TimerProps> = ({
   onTimeout,
   isActive = true,
 }) => {
+  const [prevInitialSeconds, setPrevInitialSeconds] = useState(initialSeconds);
   const [seconds, setSeconds] = useState(initialSeconds);
 
-  useEffect(() => {
+  if (initialSeconds !== prevInitialSeconds) {
+    setPrevInitialSeconds(initialSeconds);
     setSeconds(initialSeconds);
-  }, [initialSeconds]);
+  }
 
   useEffect(() => {
     if (!isActive || seconds <= 0) {
