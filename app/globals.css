@@ -1,6 +1,26 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  
+  --color-cyan-primary: #5DCAA5;
+  --color-cyan-dark: #1D9E75;
+  --color-cyan-light: #9FE1CB;
+  
+  --color-amber-primary: #EF9F27;
+  --color-amber-dark: #BA7517;
+  --color-amber-light: #FAC775;
+  
+  --color-coral-primary: #F0997B;
+  --color-coral-dark: #D85A30;
+  --color-coral-light: #F5C4B3;
+  
+  --color-workspace: #1C1B18;
+  --color-terminal: #2C2B27;
+  
+  --font-sans: var(--font-outfit), sans-serif;
+}
 
 :root {
   --background: #1C1B18;
@@ -12,8 +32,6 @@ body {
   background: var(--background);
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+@utility text-balance {
+  text-wrap: balance;
 }
