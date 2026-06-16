@@ -9,6 +9,14 @@ const nextConfig = {
   turbopack: {
     root: join(__dirname, "."),
   },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+    ],
+  },
 };
 
 export default nextConfig;
