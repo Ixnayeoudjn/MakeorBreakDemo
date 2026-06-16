@@ -33,3 +33,11 @@
 - Standardized modal size to a fixed 530px height to prevent jarring page shifts during tab switching
 - Utilized semantic retro colors for Victory (Gold/Orange), Defeat (Red), and Disruptions (Red)
 - Set the modal's state to automatically reset back to the default 'mission' tab on close/reopen actions
+
+### Game Lobby & Console Hub Initialization (by Marzella Capin)
+- Created the core Game Lobby dashboard interface in [app/lobby/page.tsx](file:///Users/marzellasaur/MakeOrBreak-v1/app/lobby/page.tsx) featuring a multi-tab view (Game Lobby, Character Registry, Card Registry, Settings).
+- Built a right-hand action column grouping matchmaking readiness checklists, guided next-action instructions, and the primary "Initialize Matchmaking" command button.
+- Designed a visual journey stepper for onboarding instructions featuring neon vertical timeline connector lines and status indicators (filled square for completed steps, outlined for pending).
+- Integrated an interactive terminal Live Feed that displays real-time operator activities (navigating views, manual updates, and HUD setting toggles), with scroll-to-bottom behavior isolated strictly to the log container.
+- Designed a tabbed Card Registry layout showcasing specific deck card lists (AP costs, types, effects, and flavor texts) for Web Dev, PM, and QA roles.
+- Synced display name operator profiles to localStorage, prompting validation state updates when modified.
