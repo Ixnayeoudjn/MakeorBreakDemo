@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
+import AnimatedSprite from "@/components/character/AnimatedSprite";
 
 type TabType = "lobby" | "registry" | "cards" | "rules";
 
@@ -212,6 +213,7 @@ export default function LobbyPage() {
   const [showScanlines, setShowScanlines] = useState(true);
   const [animateScanlines, setAnimateScanlines] = useState(true);
   const [showSettingsPanel, setShowSettingsPanel] = useState(false);
+  const [hoveredClassId, setHoveredClassId] = useState<string | null>(null);
 
   // Load display name
   useEffect(() => {
@@ -660,6 +662,8 @@ export default function LobbyPage() {
                   {classes.map((cls) => (
                     <div
                       key={cls.id}
+                      onMouseEnter={() => setHoveredClassId(cls.id)}
+                      onMouseLeave={() => setHoveredClassId(null)}
                       className={`p-5 border bg-[#121220] relative overflow-hidden transition-all duration-200 ${cls.playable
                           ? "border-zinc-800 hover:border-[#5BFFB5]/30"
                           : "opacity-45 border-zinc-900 grayscale"
@@ -675,6 +679,16 @@ export default function LobbyPage() {
                           PLAYABLE
                         </div>
                       )}
+                      
+                      {/* Character sprite visual wrapper */}
+                      <div className="h-32 mb-4 relative overflow-hidden bg-[#0c0c0f] border border-zinc-800/60 flex items-center justify-center">
+                        {cls.playable ? (
+                          <AnimatedSprite classId={cls.id} alt={cls.name} size={96} isHovered={hoveredClassId === cls.id} />
+                        ) : (
+                          <div className="text-zinc-650 text-2xl select-none">🔒</div>
+                        )}
+                      </div>
+
                       <h3 className="font-bold text-base text-white">{cls.name}</h3>
                       <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest mt-1">
                         Core: {cls.core} • Element: {cls.element}
