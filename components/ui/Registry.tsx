@@ -42,6 +42,7 @@ export default function Registry({ onSelectClass, selectedClass }: RegistryProps
                     return (
                         <div
                             key={cls.id}
+                            data-id={cls.id}
                             className={`group relative flex flex-col overflow-hidden transition-all duration-300 ${cls.playable ? "" : "cursor-not-allowed"
                                 } ${selectedClass === cls.id
                                     ? `border-2 ${accent.text.replace("text-", "border-")} shadow-[0_0_20px_rgba(49,225,154,0.2)]`
