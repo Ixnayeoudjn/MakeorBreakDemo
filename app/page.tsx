@@ -80,7 +80,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<'mission' | 'victory' | 'flow' | 'roles' | 'bugs'>('mission');
 
   const onEnterLobby = () => {
-    router.push('/join');
+    router.push('/lobby');
   };
 
   const onHowToPlay = () => {
