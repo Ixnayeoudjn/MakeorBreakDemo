@@ -1,7 +1,7 @@
 # Make or Break: The Intern Trials — Frontend Documentation
 
 **Version**: 1.0.0
-**Last Updated**: 2026-06-15
+**Last Updated**: 2026-06-16
 **Status**: In Development
 **Client**: Internal / Onboarding Product Team
 **Developers**: Marzella Capin, Ryan Millano
@@ -191,7 +191,13 @@ The primary gameplay loop and lobby views share a retro dark workspace terminal 
 
 ### 5.1 Landing & Lobby (`/` & `/lobby`)
 - **Purpose**: Directs new players into the application, configures guest display names, and orchestrates room matching.
-- **Features**: Generates randomized 6-character room codes for hosts and routes guests to join rooms.
+- **Features**: 
+  - **Splash Landing Page**: Visual landing screen built with a cyberpunk retro-futuristic terminal theme. Includes an animated grid, moving scanlines, a CRT screen vignette, a glitching title animation (`useGlitchText`), an intercepted boss transmission banner, and high-readability tagline and specification badges.
+  - **How to Play Modal**: An immersive cyber-terminal manual detailing core mechanics, victory conditions, turn flow, roles, and bugs with theme-aligned SVG icons, stable height layouts, and automated tab state resetting.
+  - **Lobby Coordinator**: Core lobby setup interface featuring player profile identification and matchmaking controls. Displays an operator configuration workspace with tabbed navigation, connection status parameters ("Match Readiness"), and automated operator tips ("Next Action Required").
+  - **Journey Stepper**: Onboarding sequence indicator styled as a vertical timeline with dynamic filled and outlined neon connector states.
+  - **Live Terminal Activity Feed**: Consolidates and logs user session interactions in real-time (navigation changes, chapter views, setting toggles, and identity profile changes) with automatic scroll-to-bottom anchoring isolated to the scroll container's bounds.
+  - **Card Registry**: Tabbed interface showcasing the 6 specific action/support cards (e.g., Arc Flash Injection, Scope Wall, Freeze Frame) per playable intern role (Web Dev, PM, QA). Displays type category, AP cost, effect details, and flavor text.
 
 ### 5.2 Character Selection (`/select`)
 - **Purpose**: Let teammates lock in their roles before starting the game.
