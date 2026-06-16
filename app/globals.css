@@ -3,22 +3,22 @@
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  
+
   --color-cyan-primary: #5DCAA5;
   --color-cyan-dark: #1D9E75;
   --color-cyan-light: #9FE1CB;
-  
+
   --color-amber-primary: #EF9F27;
   --color-amber-dark: #BA7517;
   --color-amber-light: #FAC775;
-  
+
   --color-coral-primary: #F0997B;
   --color-coral-dark: #D85A30;
   --color-coral-light: #F5C4B3;
-  
+
   --color-workspace: #1C1B18;
   --color-terminal: #2C2B27;
-  
+
   --font-sans: var(--font-outfit), sans-serif;
 }
 
@@ -34,4 +34,44 @@ body {
 
 @utility text-balance {
   text-wrap: balance;
+}
+
+@keyframes glitch {
+  0% {
+    text-shadow: -2px -2px 0 rgba(255, 0, 0, 0.7), 2px 2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(0);
+  }
+
+  20% {
+    text-shadow: 2px 2px 0 rgba(255, 0, 0, 0.7), -2px -2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(-2px, 2px);
+  }
+
+  40% {
+    text-shadow: -2px 2px 0 rgba(255, 0, 0, 0.7), 2px -2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(2px, -2px);
+  }
+
+  60% {
+    text-shadow: 2px -2px 0 rgba(255, 0, 0, 0.7), -2px 2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(-2px, -2px);
+  }
+
+  80% {
+    text-shadow: -2px -2px 0 rgba(255, 0, 0, 0.7), 2px 2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(2px, 2px);
+  }
+
+  100% {
+    text-shadow: 2px 2px 0 rgba(255, 0, 0, 0.7), -2px -2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(0);
+  }
+}
+
+.glitch-hover {
+  position: relative;
+}
+
+.glitch-hover:hover {
+  animation: glitch 0.3s infinite;
 }
