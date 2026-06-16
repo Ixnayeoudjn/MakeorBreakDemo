@@ -124,6 +124,7 @@ app/
 components/
 ├── character/
 │   ├── Sprite.tsx                      # Animated class pixel art spritesheet renderer
+│   ├── AnimatedSprite.tsx              # Animated frame-cycling renderer looping through PNG frames on hover
 │   └── ClassCard.tsx                   # Grid cards describing character stats
 ├── game/
 │   ├── SprintGauge.tsx                 # Velocity track meter for deployment

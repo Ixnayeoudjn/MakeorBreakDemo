@@ -55,3 +55,11 @@
 - Integrated an interactive terminal Live Feed that displays real-time operator activities (navigating views, manual updates, and HUD setting toggles), with scroll-to-bottom behavior isolated strictly to the log container.
 - Designed a tabbed Card Registry layout showcasing specific deck card lists (AP costs, types, effects, and flavor texts) for Web Dev, PM, and QA roles.
 - Synced display name operator profiles to localStorage, prompting validation state updates when modified.
+
+## June 17, 2026
+
+### Character Selection Refactoring & Sprite Integration (by Marzella Capin)
+- Renamed the confusingly named `CharacterRegistry.tsx` component to `CharacterSelection.tsx` and updated references under the `/select` route.
+- Created a shared, reusable `AnimatedSprite` component that handles cycling character PNG frames (`WebDev`, `PM`, `QA` frames 1-4) on card hover.
+- Configured sprite scaling (`scale-125`) and alignment (`object-top`, `origin-top`) to keep the character heads visible when cropped.
+- Integrated the new animated sprites into the character selection screen cards, the lobby Character Registry tab, and the static `/registry` encyclopedia page.
