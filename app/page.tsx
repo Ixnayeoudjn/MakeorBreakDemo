@@ -77,13 +77,14 @@ export default function Home() {
   const titleLine1 = useGlitchText('MAKE OR BREAK', 4000);
   const titleLine2 = useGlitchText('THE INTERN TRIALS', 5500);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
-  const [activeTab, setActiveTab] = useState<'mission' | 'roles' | 'bugs'>('mission');
+  const [activeTab, setActiveTab] = useState<'mission' | 'victory' | 'flow' | 'roles' | 'bugs'>('mission');
 
   const onEnterLobby = () => {
     router.push('/join');
   };
 
   const onHowToPlay = () => {
+    setActiveTab('mission');
     setShowHowToPlay(true);
   };
 
@@ -106,12 +107,12 @@ export default function Home() {
         style={{ height: 44, borderBottom: '1px solid rgba(91,255,181,0.08)', background: 'rgba(10,10,18,0.8)', backdropFilter: 'blur(4px)', zIndex: 10 }}
       >
         <div className="flex items-center gap-6">
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: '#3A3A4A', letterSpacing: '0.2em' }}>
-            MAKE_GUILD://DARK_REPOSITORY_v1.0
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: '#3b3b52ff', letterSpacing: '0.2em' }}>
+            MAKE GUILD://DARK_REPOSITORY_v1.0
           </div>
           <div style={{ width: 1, height: 12, background: 'rgba(91,255,181,0.15)' }} />
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: '#2A2A3A', letterSpacing: '0.12em' }}>
-            SECTOR_01 // INTERN_TRIALS
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: '#3b3b52ff', letterSpacing: '0.12em' }}>
+            V1 // INTERN TRIALS
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -139,7 +140,7 @@ export default function Home() {
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: '#FFB347', letterSpacing: '0.35em', textTransform: 'uppercase' }}
+          style={{ fontFamily: 'var(--font-mono)', fontSize: '14px', color: '#FFB347', letterSpacing: '0.35em', textTransform: 'uppercase' }}
         >
           ◆ MAKE GUILD PRESENTS ◆
         </motion.div>
@@ -199,7 +200,7 @@ export default function Home() {
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: '14px', color: '#8A8A9A', letterSpacing: '0.04em' }}>
             Ship before the boss kills team morale.
           </div>
-          <div className="max-w-md text-xs sm:text-sm" style={{ fontFamily: 'var(--font-mono)', color: '#3A3A4A', letterSpacing: '0.06em' }}>
+          <div className="max-w-md text-xs sm:text-sm" style={{ fontFamily: 'var(--font-mono)', color: '#535368ff', letterSpacing: '0.06em' }}>
             Survive the Dark Repository. Solve the tickets. Deploy the final build. Escape.
           </div>
         </motion.div>
@@ -221,10 +222,10 @@ export default function Home() {
         >
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, background: 'linear-gradient(90deg, transparent, rgba(255,77,77,0.5), transparent)' }} />
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: '8px', color: 'rgba(255,77,77,0.5)', letterSpacing: '0.2em', marginBottom: 10 }}>
-            // INTERCEPTED TRANSMISSION — SCOPE_ARCHITECT.exe
+            {"// INTERCEPTED TRANSMISSION — MICROMANAGER_CHANNEL"}
           </div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', color: '#FF4D4D', lineHeight: 1.6 }}>
-            "Your commits have been flagged for review.<br />All 47 fields are required."
+            {"\"A corrupted workflow is in progress.\""}<br />{"\"Clear it before it clears you.\""}
           </div>
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 1, background: 'linear-gradient(90deg, transparent, rgba(255,77,77,0.3), transparent)' }} />
         </motion.div>
@@ -293,12 +294,33 @@ export default function Home() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1.3 }}
-          className="flex flex-wrap items-center justify-center gap-3 sm:gap-6"
+          className="flex flex-wrap items-center justify-center gap-3 sm:gap-4"
         >
-          {['1–3 PLAYERS', 'CO-OP SURVIVAL', 'DESKTOP WEB', 'BUILD: 2026.06.11'].map((b, i) => (
-            <div key={b} className="flex items-center gap-3 sm:gap-6">
-              {i > 0 && <div style={{ width: 1, height: 10, background: '#2A2A3A' }} />}
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: '#3A3A4A', letterSpacing: '0.12em' }}>{b}</div>
+          {['1–3 PLAYERS', 'CO-OP SURVIVAL', 'DESKTOP WEB', 'VERSION 1.0'].map((b) => (
+            <div
+              key={b}
+              className="flex items-center gap-2"
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: '10px',
+                color: '#8A8A9A',
+                letterSpacing: '0.08em',
+                padding: '4px 10px',
+                background: 'rgba(255, 255, 255, 0.02)',
+                border: '1px solid rgba(255, 255, 255, 0.05)',
+                borderRadius: '4px',
+              }}
+            >
+              <span
+                style={{
+                  width: 4,
+                  height: 4,
+                  borderRadius: '50%',
+                  background: b.includes('VERSION') ? '#FFB347' : '#5BFFB5',
+                  opacity: 0.6,
+                }}
+              />
+              {b}
             </div>
           ))}
         </motion.div>
@@ -309,11 +331,11 @@ export default function Home() {
         className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-8"
         style={{ height: 36, borderTop: '1px solid rgba(91,255,181,0.06)', background: 'rgba(10,10,18,0.6)', zIndex: 10 }}
       >
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '8px', color: '#2A2A3A', letterSpacing: '0.1em' }}>
-          MAKE_GUILD_STUDIO // THE DARK REPOSITORY IS WATCHING
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '8px', color: '#3b3b52ff', letterSpacing: '0.1em' }}>
+          MAKE GUILD STUDIO // THE DARK REPOSITORY IS WATCHING
         </div>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '8px', color: '#2A2A3A', letterSpacing: '0.1em' }}>
-          ACADEMY_SHOP + KNOWLEDGE_CENTER: COMING V2
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '8px', color: '#3b3b52ff', letterSpacing: '0.1em' }}>
+          ACADEMY SHOP + KNOWLEDGE CENTER: COMING V2
         </div>
       </div>
 
@@ -327,162 +349,243 @@ export default function Home() {
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
           >
             <motion.div
-              initial={{ scale: 0.95, y: 20, rotateX: 10 }}
+              initial={{ scale: 0.95, y: 20, rotateX: 5 }}
               animate={{ scale: 1, y: 0, rotateX: 0 }}
-              exit={{ scale: 0.95, y: 20, rotateX: 10 }}
+              exit={{ scale: 0.95, y: 20, rotateX: 5 }}
               transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-              className="relative w-full max-w-2xl overflow-hidden rounded-lg border border-[#5BFFB5]/30 bg-[#0E0E16] text-[#E8E8F0] shadow-[0_0_50px_rgba(91,255,181,0.15)] flex flex-col"
-              style={{ maxHeight: '85vh' }}
+              className="relative w-full max-w-2xl overflow-hidden rounded-lg border border-[#5BFFB5]/30 bg-[#08080C] text-[#E8E8F0] shadow-[0_0_60px_rgba(91,255,181,0.12)] flex flex-col"
+              style={{ height: '530px', maxHeight: '90vh' }}
             >
               {/* Scanline CRT overlay for modal */}
-              <div className="absolute inset-0 pointer-events-none bg-repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px) opacity-30" />
+              <div className="absolute inset-0 pointer-events-none bg-repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px) opacity-25" />
 
               {/* Modal header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-[#5BFFB5]/10 bg-[#0A0A10]">
+              <div className="flex items-center justify-between px-6 py-3 border-b border-[#5BFFB5]/10 bg-[#050508]">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-[#5BFFB5] animate-ping" />
-                  <span className="font-mono text-xs uppercase tracking-widest text-[#5BFFB5]">
-                    DB_MANUAL://HOW_TO_SURVIVE.md
+                  <span className="font-mono text-xs uppercase tracking-widest text-[#5BFFB5] font-semibold">
+                    DB_MANUAL://HOW_TO_PLAY
                   </span>
                 </div>
                 <button
-                  onClick={() => setShowHowToPlay(false)}
-                  className="font-mono text-xs text-[#8A8A9A] hover:text-[#FF4D4D] transition-colors border border-transparent hover:border-[#FF4D4D]/30 px-2 py-1 bg-[#151522]"
+                  onClick={() => {
+                    setShowHowToPlay(false);
+                    setActiveTab('mission');
+                  }}
+                  className="font-mono text-sm text-[#8A8A9A] hover:text-[#5BFFB5] transition-all duration-200 w-6 h-6 flex items-center justify-center bg-[#111116] hover:bg-[#161622] rounded-sm border border-zinc-800 hover:border-[#5BFFB5]/30"
+                  aria-label="Close modal"
                 >
-                  [ ESC_CLOSE ]
+                  ✕
                 </button>
               </div>
 
-              {/* Navigation Tabs */}
-              <div className="flex border-b border-[#5BFFB5]/10 bg-[#0A0A10]/50 font-mono text-xs">
-                {(['mission', 'roles', 'bugs'] as const).map((tab) => (
+              {/* Top Section: Mission Tagline & Quick Start */}
+              <div className="px-6 pt-5 pb-4 border-b border-[#5BFFB5]/5 bg-[#07070A]/50">
+                <div className="text-center mb-4">
+                  <p className="text-xs text-[#5BFFB5] font-semibold tracking-wider font-mono">
+                    “Learn the rules, clear the bugs, keep the sprint alive.”
+                  </p>
+                </div>
+
+                {/* 3 Quick-Start Steps */}
+                <div className="grid grid-cols-3 gap-3 font-mono">
+                  <div className="bg-[#050508]/60 p-2.5 rounded border border-zinc-900 text-center">
+                    <div className="text-[10px] text-[#5BFFB5]/50 mb-0.5">01 // SELECT</div>
+                    <div className="text-xs font-semibold text-[#D8D8DF]">Pick a role</div>
+                  </div>
+                  <div className="bg-[#050508]/60 p-2.5 rounded border border-zinc-900 text-center">
+                    <div className="text-[10px] text-[#5BFFB5]/50 mb-0.5">02 // ACTIONS</div>
+                    <div className="text-xs font-semibold text-[#D8D8DF]">Survive turns</div>
+                  </div>
+                  <div className="bg-[#050508]/60 p-2.5 rounded border border-zinc-900 text-center">
+                    <div className="text-[10px] text-[#5BFFB5]/50 mb-0.5">03 // DEPLOY</div>
+                    <div className="text-xs font-semibold text-[#D8D8DF]">Sprint to 100%</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Navigation Tabs (Secondary Detail Controls) */}
+              <div className="flex border-b border-zinc-900 bg-[#050508]/30 font-mono text-[11px]">
+                {(['mission', 'victory', 'flow', 'roles', 'bugs'] as const).map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`flex-1 py-3 text-center border-b-2 tracking-widest uppercase transition-all ${
+                    className={`flex-1 py-2.5 text-center border-b-2 tracking-widest uppercase transition-all ${
                       activeTab === tab
-                        ? 'border-[#5BFFB5] text-[#5BFFB5] bg-[#12121E]'
-                        : 'border-transparent text-[#6A6A7A] hover:text-[#8A8A9A] hover:bg-[#0F0F1A]'
+                        ? 'border-[#5BFFB5] text-[#5BFFB5] bg-[#0A0A0F]'
+                        : 'border-transparent text-[#5A5A6A] hover:text-[#8A8A9A]'
                     }`}
                   >
-                    // {tab}
+                    {tab === 'flow' ? 'flow' : tab}
                   </button>
                 ))}
               </div>
 
-              {/* Scrollable manual content */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-6 font-mono text-sm leading-relaxed scrollbar-thin">
+              {/* Scrollable detail area */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-4 font-mono text-sm leading-relaxed scrollbar-thin">
                 {activeTab === 'mission' && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="space-y-4"
+                    className="space-y-3"
                   >
-                    <div className="border border-[#5BFFB5]/15 bg-[#5BFFB5]/5 p-4 rounded">
-                      <span className="text-[#5BFFB5] font-bold">▶ OBJECTIVE: THE FINAL DEPLOYMENT</span>
-                      <p className="mt-2 text-xs text-[#A9A9B5]">
-                        You and your fellow interns must work together to complete tasks, survive bugs, and drive the project sprint gauge from 0% to 100% to successfully deploy before the Micromanager kills team morale.
+                    <div className="border border-[#5BFFB5]/20 bg-[#0A120E]/40 p-4 rounded">
+                      <span className="text-[#5BFFB5] text-xs font-bold block mb-1">▶ THE CORE MECHANIC</span>
+                      <p className="text-xs text-[#A9A9B5] leading-relaxed">
+                        Interns must solve puzzle tickets to drive sprint progress from 0% to 100%. Morale (HP) drops if tickets go unresolved. Survive the boss threats to escape the repository.
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="border border-[#FFB347]/20 bg-[#FFB347]/5 p-4 rounded">
-                        <span className="text-[#FFB347] font-bold">🏆 VICTORY</span>
-                        <ul className="mt-2 space-y-1 text-xs text-[#A9A9B5] list-disc list-inside">
-                          <li>Reduce the Micromanager's HP to 0.</li>
-                          <li>Reach 100% Sprint progress.</li>
-                          <li>Keep at least one teammate alive.</li>
-                        </ul>
-                      </div>
-                      <div className="border border-[#FF4D4D]/20 bg-[#FF4D4D]/5 p-4 rounded">
-                        <span className="text-[#FF4D4D] font-bold">💀 DEFEAT</span>
-                        <ul className="mt-2 space-y-1 text-xs text-[#A9A9B5] list-disc list-inside">
-                          <li>The entire team's HP drops to 0.</li>
-                          <li>The project deadline runs out.</li>
+                    <div className="border border-zinc-800 bg-[#07070A]/50 p-4 rounded">
+                      <span className="text-[#5BFFB5] text-xs font-bold block mb-1">▶ COOPERATIVE SURVIVAL</span>
+                      <p className="text-xs text-[#A9A9B5] leading-relaxed">
+                        Play with 1–3 developers. Share action points, deploy code patches, and shield teammates from micromanagement events.
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+
+                {activeTab === 'victory' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                  >
+                    <div className="border border-[#FFB347]/30 bg-[#16120E]/40 p-4 rounded flex flex-col justify-between">
+                      <div>
+                        <span className="text-[#FFB347] text-xs font-bold block mb-2">[ SUCCESS ] GOAL: DEPLOYED</span>
+                        <ul className="space-y-1.5 text-xs text-[#A9A9B5] list-disc list-inside">
+                          <li>Reach 100% sprint progress.</li>
+                          <li>Defeat the Micromanager boss.</li>
+                          <li>Keep at least one player active.</li>
                         </ul>
                       </div>
                     </div>
 
-                    <div className="border border-zinc-800 p-4 rounded space-y-2">
-                      <span className="text-[#8A8A9A] font-bold">⚙️ TURN STRUCTURE</span>
-                      <p className="text-xs text-[#8A8A9A]">
-                        Each turn, the active player draws a ticket containing a role-specific puzzle to solve before their personal timer runs out. Teammates can assist or use skill cards to mitigate threats.
-                      </p>
+                    <div className="border border-[#FF4D4D]/30 bg-[#1C0F10]/40 p-4 rounded flex flex-col justify-between">
+                      <div>
+                        <span className="text-[#FF4D4D] text-xs font-bold block mb-2">[ FAILURE ] SYSTEM SHUTDOWN</span>
+                        <ul className="space-y-1.5 text-xs text-[#A9A9B5] list-disc list-inside">
+                          <li>Morale/HP pool drops to 0%.</li>
+                          <li>Deadline timer runs out.</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {activeTab === 'flow' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="space-y-3"
+                  >
+                    <div className="border border-[#5BFFB5]/20 bg-[#0A120E]/40 p-4 rounded">
+                      <span className="text-[#5BFFB5] text-xs font-bold block mb-3">▶ THE TURN CYCLE</span>
+                      <div className="space-y-2.5 font-mono text-xs">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[#5BFFB5] font-semibold w-20 shrink-0">STEP 01.</span>
+                          <span className="text-[#A9A9B5]">DRAW — Draw a role-specific coding puzzle ticket.</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[#5BFFB5] font-semibold w-20 shrink-0">STEP 02.</span>
+                          <span className="text-[#A9A9B5]">DEBUG — Solve the puzzles before timer runs out.</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[#5BFFB5] font-semibold w-20 shrink-0">STEP 03.</span>
+                          <span className="text-[#A9A9B5]">ASSIST — Teammates spend AP to play cards or offer help.</span>
+                        </div>
+                      </div>
                     </div>
                   </motion.div>
                 )}
 
                 {activeTab === 'roles' && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="space-y-4"
+                    className="space-y-3"
                   >
-                    <div className="border border-[#5BFFB5]/20 bg-[#0E1B15] p-4 rounded">
-                      <div className="flex justify-between items-center">
-                        <span className="text-[#5BFFB5] font-bold">⚡ WEB DEV INTERN (Builders Core)</span>
-                        <span className="text-xs px-2 py-0.5 bg-[#5BFFB5]/20 text-[#5BFFB5] rounded font-bold">ACTIVE V1</span>
+                    <div className="grid grid-cols-1 gap-2.5">
+                      {/* Web Dev Card */}
+                      <div className="border border-[#5BFFB5]/20 bg-[#0A120E]/20 p-3 rounded">
+                        <div className="flex items-center gap-2 mb-1">
+                          <svg className="w-4 h-4 text-[#5BFFB5]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="16 18 22 12 16 6" />
+                            <polyline points="8 6 2 12 8 18" />
+                          </svg>
+                          <span className="text-[#5BFFB5] text-xs font-bold uppercase tracking-wider">WEB DEV INTERN</span>
+                        </div>
+                        <p className="text-xs text-[#A9A9B5]">
+                          Code Debugging. Inspect syntax files (SQL, JS, Git) and select target fixes.
+                        </p>
                       </div>
-                      <p className="mt-2 text-xs text-[#A9A9B5]">
-                        <strong>Puzzle Type:</strong> Debug code blocks (Next.js, SQL, Git). Drag the correct fix into the syntax error or query to resolve tickets.
-                      </p>
-                    </div>
 
-                    <div className="border border-[#FFB347]/20 bg-[#1D160E] p-4 rounded">
-                      <div className="flex justify-between items-center">
-                        <span className="text-[#FFB347] font-bold">🪵 PM INTERN (Strategists Core)</span>
-                        <span className="text-xs px-2 py-0.5 bg-[#FFB347]/20 text-[#FFB347] rounded font-bold">ACTIVE V1</span>
+                      {/* PM Card */}
+                      <div className="border border-[#FFB347]/20 bg-[#16120E]/20 p-3 rounded">
+                        <div className="flex items-center gap-2 mb-1">
+                          <svg className="w-4 h-4 text-[#FFB347]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="8" y1="6" x2="21" y2="6" strokeWidth="2.5" />
+                            <line x1="8" y1="12" x2="21" y2="12" strokeWidth="2.5" />
+                            <line x1="8" y1="18" x2="21" y2="18" strokeWidth="2.5" />
+                            <line x1="3" y1="6" x2="3.01" y2="6" strokeWidth="3" />
+                            <line x1="3" y1="12" x2="3.01" y2="12" strokeWidth="3" />
+                            <line x1="3" y1="18" x2="3.01" y2="18" strokeWidth="3" />
+                          </svg>
+                          <span className="text-[#FFB347] text-xs font-bold uppercase tracking-wider">PM INTERN</span>
+                        </div>
+                        <p className="text-xs text-[#A9A9B5]">
+                          Scope Creep. Assess incoming feature requests and block out-of-scope tickets.
+                        </p>
                       </div>
-                      <p className="mt-2 text-xs text-[#A9A9B5]">
-                        <strong>Puzzle Type:</strong> Defend against Scope Creep. Assess incoming feature requests and shield the timeline by blocking out-of-scope tasks.
-                      </p>
-                    </div>
 
-                    <div className="border border-[#47D5FF]/20 bg-[#0E1A22] p-4 rounded">
-                      <div className="flex justify-between items-center">
-                        <span className="text-[#47D5FF] font-bold">❄️ QA INTERN (Enforcers Core)</span>
-                        <span className="text-xs px-2 py-0.5 bg-[#47D5FF]/20 text-[#47D5FF] rounded font-bold">ACTIVE V1</span>
+                      {/* QA Card */}
+                      <div className="border border-[#47D5FF]/20 bg-[#0E161C]/20 p-3 rounded">
+                        <div className="flex items-center gap-2 mb-1">
+                          <svg className="w-4 h-4 text-[#47D5FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                          </svg>
+                          <span className="text-[#47D5FF] text-xs font-bold uppercase tracking-wider">QA INTERN</span>
+                        </div>
+                        <p className="text-xs text-[#A9A9B5]">
+                          Edge Cases. Input extreme parameters and boundary values to stress-test forms.
+                        </p>
                       </div>
-                      <p className="mt-2 text-xs text-[#A9A9B5]">
-                        <strong>Puzzle Type:</strong> Edge Case Hunt. Write boundary testing values (empty, too long, special characters) to crash-test buggy forms.
-                      </p>
-                    </div>
-
-                    <div className="text-center py-2 text-xs text-[#5BFFB5]/40 border border-dashed border-[#5BFFB5]/25 rounded">
-                      🔒 Mobile Dev, DevOps, Product Owner, Operations & Biz Dev locked until V2.
                     </div>
                   </motion.div>
                 )}
 
                 {activeTab === 'bugs' && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="space-y-4"
+                    className="space-y-3"
                   >
-                    <div className="border border-[#FF4D4D]/25 bg-[#FF4D4D]/5 p-4 rounded">
-                      <span className="text-[#FF4D4D] font-bold">⚠️ BUG DISRUPTIONS</span>
-                      <p className="mt-2 text-xs text-[#A9A9B5]">
-                        Bugs act as mini sub-bosses that infect the active player's screen, inflicting direct penalties:
-                      </p>
-                      <ul className="mt-2 space-y-2 text-xs text-[#A9A9B5]">
-                        <li><strong className="text-[#FF4D4D]">Blur Overlay:</strong> Blurs the puzzle code, making it difficult to analyze.</li>
-                        <li><strong className="text-[#FF4D4D]">Screen Shake:</strong> The entire interface shakes erratically.</li>
-                        <li><strong className="text-[#FF4D4D]">Button Lockout:</strong> Temporarily locks the submit key.</li>
-                      </ul>
-                    </div>
-
-                    <div className="border border-[#5BFFB5]/20 bg-[#5BFFB5]/5 p-4 rounded">
-                      <span className="text-[#5BFFB5] font-bold">🛡️ REACTION PHASE & AP CARDS</span>
-                      <p className="mt-2 text-xs text-[#A9A9B5]">
-                        Non-active players spend Action Points (AP) to cast skill cards to clear bugs, share clues, or offer direct assistance to speed up ticket resolution.
+                    {/* Primary Highlighted Card */}
+                    <div className="border border-[#FF4D4D]/25 bg-[#1C0F10]/20 p-3.5 rounded">
+                      <div className="flex items-center gap-2 mb-1">
+                        <svg className="w-4 h-4 text-[#FF4D4D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                          <line x1="12" y1="9" x2="12" y2="13" strokeWidth="2" />
+                          <line x1="12" y1="17" x2="12.01" y2="17" strokeWidth="2" />
+                        </svg>
+                        <span className="text-[#FF4D4D] text-xs font-bold uppercase tracking-wider">SYSTEM DISRUPTIONS</span>
+                      </div>
+                      <p className="text-xs text-[#A9A9B5]">
+                        Morale drops and layouts break when bugs trigger. Active player interfaces may suffer Blur, Screen Shake, or key lockouts.
                       </p>
                     </div>
 
-                    <div className="border border-zinc-800 p-4 rounded bg-[#0A0A10]">
-                      <span className="text-[#8A8A9A] font-bold">⚡ BOSS EVENTS</span>
-                      <p className="mt-2 text-xs text-[#8A8A9A]">
-                        Crossing <strong>50%</strong> triggers a heavy Sub-Boss event. Crossing <strong>90%</strong> initiates the final Micromanager Boss confrontation, demanding high-level team coordination.
+                    {/* Action Panel Card */}
+                    <div className="border border-zinc-800 bg-[#07070A]/50 p-4 rounded">
+                      <div className="flex items-center gap-2 mb-1">
+                        <svg className="w-4 h-4 text-[#5BFFB5]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        </svg>
+                        <span className="text-[#5BFFB5] text-xs font-bold uppercase tracking-wider">REACTION REMEDIES</span>
+                      </div>
+                      <p className="text-xs text-[#A9A9B5] leading-relaxed">
+                        Teammates can spend Action Points (AP) to cast cards and resolve bugs to clear screen disruptions.
                       </p>
                     </div>
                   </motion.div>
@@ -490,9 +593,9 @@ export default function Home() {
               </div>
 
               {/* Modal footer */}
-              <div className="px-6 py-4 border-t border-[#5BFFB5]/10 bg-[#0A0A10] flex items-center justify-between font-mono text-[10px] text-[#5BFFB5]/60">
-                <span>VER: 1.0.0_STABLE</span>
-                <span>SECURED CONNECTION PROTOCOL</span>
+              <div className="px-6 py-3 border-t border-zinc-900 bg-[#050508] flex items-center justify-between font-mono text-[9px] text-[#8A8A9A]/50">
+                <span>SYSTEM VERSION: 1.0_STABLE</span>
+                <span>SECURED PROTOCOL</span>
               </div>
             </motion.div>
           </motion.div>

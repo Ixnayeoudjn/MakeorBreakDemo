@@ -16,3 +16,20 @@
 - Create public pages (Landing and Lobby)
 - Add mock data structure for all entities
 - Add constants and utility functions
+
+### Splash Page Initialization & Aesthetic Upgrades (by Marzella Capin)
+- Created the landing splash page with an animated retro-futurism scanline grid background, CRT screen vignette, and intercepted transmission warning banner
+- Added decorative corner widgets and responsive typography matching the game terminal style
+- Integrated title screen text glitch animation hook (`useGlitchText`)
+- Improved contrast, readability, and visual layout of the tagline and game specification badges
+
+
+## June 16, 2026
+
+### How to Play Modal Overhaul (by Marzella Capin)
+- Overhauled the "How to Play" modal layout in [app/page.tsx](file:///Users/marzellasaur/MakeOrBreak-v1/app/page.tsx) with a 5-tab structure (Mission, Victory, Flow, Roles, Bugs)
+- Added a high-level Quick Start guide at the top of the modal for instant, scannable player onboarding
+- Used themed inline SVGs for role headers (code, checklist, scan target) and system warning cards
+- Standardized modal size to a fixed 530px height to prevent jarring page shifts during tab switching
+- Utilized semantic retro colors for Victory (Gold/Orange), Defeat (Red), and Disruptions (Red)
+- Set the modal's state to automatically reset back to the default 'mission' tab on close/reopen actions
