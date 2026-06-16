@@ -4,7 +4,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useState, Suspense } from "react";
 import Registry from "../ui/Registry";
 
-export default function CharacterRegistry() {
+export default function CharacterSelection() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
