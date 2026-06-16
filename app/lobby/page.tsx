@@ -329,11 +329,11 @@ export default function LobbyPage() {
           </span>
           <div className="hidden md:flex gap-6 font-mono text-[10px] items-center">
             <span className="text-zinc-700">|</span>
-            <div className="flex gap-4 items-center opacity-40">
-              <span className="text-zinc-500 tracking-widest uppercase cursor-not-allowed">
+            <div className="flex gap-4 items-center opacity-70">
+              <span className="text-zinc-400 tracking-widest uppercase cursor-not-allowed">
                 Academy Shop <span className="text-[8px] bg-red-950 text-red-400 px-1 border border-red-800 rounded font-bold ml-1">V2</span>
               </span>
-              <span className="text-zinc-500 tracking-widest uppercase cursor-not-allowed">
+              <span className="text-zinc-400 tracking-widest uppercase cursor-not-allowed">
                 Knowledge Center <span className="text-[8px] bg-red-950 text-red-400 px-1 border border-red-800 rounded font-bold ml-1">V2</span>
               </span>
             </div>
@@ -486,8 +486,8 @@ export default function LobbyPage() {
                     </p>
                   </div>
                   <div className="font-mono text-[10px] text-right text-zinc-500">
-                    <div>Session ID: 9X-442-B</div>
-                    <div>Uptime: 04:22:11:09</div>
+                    <div>BRIEFING MODE</div>
+                    <div>NEXT: PRE-GAME SETUP</div>
                   </div>
                 </div>
 
