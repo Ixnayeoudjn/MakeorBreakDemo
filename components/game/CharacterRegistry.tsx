@@ -1,18 +1,47 @@
 "use client";
 
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useState, Suspense } from "react";
 import Registry from "../ui/Registry";
 
 export default function CharacterRegistry() {
     const searchParams = useSearchParams();
     const router = useRouter();
+    const pathname = usePathname();
     const code = searchParams.get("code") || "UNKNOWN";
-    const [selectedClass, setSelectedClass] = useState<string | null>(null);
+    const initialClass = searchParams.get("class") || null;
+    const [selectedClass, setSelectedClass] = useState<string | null>(initialClass);
+
+    // update URL `class` param whenever a class is selected from the registry
+    const handleSelectClass = (classId: string) => {
+        setSelectedClass(classId);
+
+        // Update the URL query param without causing a client navigation (no scroll)
+        if (typeof window !== "undefined") {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                params.set("class", classId);
+                const newUrl = `${pathname}?${params.toString()}`;
+                window.history.replaceState({}, "", newUrl);
+                return;
+            } catch (e) {
+                router.replace(`${pathname}?code=${code}&class=${classId}`);
+            }
+        }
+
+        // Last-resort fallback for environments without window
+        try {
+            const params = new URLSearchParams(Array.from(searchParams.entries()));
+            params.set("class", classId);
+            router.replace(`${pathname}?${params.toString()}`);
+        } catch (e) {
+            router.replace(`${pathname}?code=${code}&class=${classId}`);
+        }
+    };
 
     const handleStartGame = () => {
         if (!selectedClass) return;
-        router.push(`/game?code=${code}&class=${selectedClass}`);
+        router.push(`/setup?code=${code}&class=${selectedClass}`);
     };
 
     return (
@@ -32,7 +61,7 @@ export default function CharacterRegistry() {
                 </section>
 
                 <Suspense fallback={<div className="min-h-screen bg-[#0c0c0e] flex items-center justify-center text-[#f8f8fa]">Loading...</div>}>
-                    <Registry onSelectClass={setSelectedClass} selectedClass={selectedClass} />
+                    <Registry onSelectClass={handleSelectClass} selectedClass={selectedClass} />
                 </Suspense>
 
                 {/* Action Button */}

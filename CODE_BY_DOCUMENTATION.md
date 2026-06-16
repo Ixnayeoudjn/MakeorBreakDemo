@@ -16,3 +16,17 @@
 - Create public pages (Landing and Lobby)
 - Add mock data structure for all entities
 - Add constants and utility functions
+
+## June 15, 2026
+
+### Development of Character Registry Page (by Ixnayeooudjn)
+- Added a character selection registry page
+- Added a reusable glitch animation style
+- configure project settings (next.config.js)
+
+## June 16, 2026
+
+### Development of Match Setup Page Page (by Ixnayeooudjn)
+- Added a Match Setup or Pre-game lobby page
+- Added a route in the character registry page, directing to the Match Setup page
+- added a constant for the maximum players per room.

@@ -16,3 +16,4 @@ export const CARD_PEER_ASSIST = 2;
 export const CARD_REVIVE = 3;
 export const REVIVE_HP_COLDBOOT = 25;
 export const REVIVE_HP_WARMBOOT = 50;
+export const MAX_PLAYER_PER_ROOM = 3;
