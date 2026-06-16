@@ -35,3 +35,43 @@ body {
 @utility text-balance {
   text-wrap: balance;
 }
+
+@keyframes glitch {
+  0% {
+    text-shadow: -2px -2px 0 rgba(255, 0, 0, 0.7), 2px 2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(0);
+  }
+
+  20% {
+    text-shadow: 2px 2px 0 rgba(255, 0, 0, 0.7), -2px -2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(-2px, 2px);
+  }
+
+  40% {
+    text-shadow: -2px 2px 0 rgba(255, 0, 0, 0.7), 2px -2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(2px, -2px);
+  }
+
+  60% {
+    text-shadow: 2px -2px 0 rgba(255, 0, 0, 0.7), -2px 2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(-2px, -2px);
+  }
+
+  80% {
+    text-shadow: -2px -2px 0 rgba(255, 0, 0, 0.7), 2px 2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(2px, 2px);
+  }
+
+  100% {
+    text-shadow: 2px 2px 0 rgba(255, 0, 0, 0.7), -2px -2px 0 rgba(0, 255, 255, 0.7);
+    transform: translate(0);
+  }
+}
+
+.glitch-hover {
+  position: relative;
+}
+
+.glitch-hover:hover {
+  animation: glitch 0.3s infinite;
+}
