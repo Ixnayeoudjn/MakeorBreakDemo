@@ -63,3 +63,10 @@
 - Created a shared, reusable `AnimatedSprite` component that handles cycling character PNG frames (`WebDev`, `PM`, `QA` frames 1-4) on card hover.
 - Configured sprite scaling (`scale-125`) and alignment (`object-top`, `origin-top`) to keep the character heads visible when cropped.
 - Integrated the new animated sprites into the character selection screen cards, the lobby Character Registry tab, and the static `/registry` encyclopedia page.
+
+### Lobby Dashboard Route Splitting & Shared Context Refactoring (by Marzella Capin)
+- Refactored the `/lobby` single-page dashboard into standard Next.js sub-routes using a shared layout to update the browser URL when switching tabs.
+- Created `LobbyContext.tsx` to handle shared states (display name, terminal logs, CRT overlay preferences) across pages.
+- Extracted header, sidebar navigation, and Live Feed logs into `app/lobby/layout.tsx`.
+- Created dedicated page files for `/lobby` (matchmaking), `/lobby/registry` (Character Registry), `/lobby/cards` (Card Registry), and `/lobby/rules` (Field Manual).
+- Updated project frontend and backend documentation files to reflect the new layout and directory structure.
