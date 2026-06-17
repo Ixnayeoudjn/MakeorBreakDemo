@@ -203,7 +203,12 @@ export default function LobbyCardsClient() {
 
   const roleId = activeCardsTab;
   const roleName = roleId === "webdev" ? "Web Dev Intern" : roleId === "pm" ? "PM Intern" : "QA Intern";
-  const roleColor = roleId === "webdev" ? "#5BFFB5" : roleId === "pm" ? "#FFB347" : "#7B9CFF";
+  
+  // Tailwind class names corresponding to class themes
+  const roleTextClass = roleId === "webdev" ? "text-brand-neon" : roleId === "pm" ? "text-warning-amber" : "text-accent-blue";
+  const roleBgClass = roleId === "webdev" ? "bg-brand-neon/10" : roleId === "pm" ? "bg-warning-amber/10" : "bg-accent-blue/10";
+  const roleBorderClass = roleId === "webdev" ? "border-brand-neon/20" : roleId === "pm" ? "border-warning-amber/20" : "border-accent-blue/20";
+  
   const elementText = roleId === "webdev" ? "⚡ LIGHTNING" : roleId === "pm" ? "🪨 EARTH" : "🧊 ICE";
   const roleCards = cardRegistryData.filter((c) => c.role === roleId);
 
@@ -223,20 +228,20 @@ export default function LobbyCardsClient() {
         </p>
       </div>
 
-      <div className="border border-zinc-800 bg-[#08080C] overflow-hidden flex flex-col min-h-[420px]">
+      <div className="border border-zinc-800 bg-bg-darkest overflow-hidden flex flex-col min-h-[420px]">
         {/* Card Class Sub-Tabs */}
-        <div className="flex border-b border-zinc-900 bg-[#050508]/30 font-mono text-[10px] tracking-wider uppercase">
+        <div className="flex border-b border-zinc-900 bg-bg-darkest/30 font-mono text-[10px] tracking-wider uppercase">
           {([
-            { id: "webdev", label: "Web Dev (Lightning)", color: "#5BFFB5" },
-            { id: "pm", label: "PM (Earth)", color: "#FFB347" },
-            { id: "qa", label: "QA (Ice)", color: "#7B9CFF" },
+            { id: "webdev", label: "Web Dev (Lightning)", activeClass: "border-brand-neon text-brand-neon bg-bg-darkest" },
+            { id: "pm", label: "PM (Earth)", activeClass: "border-warning-amber text-warning-amber bg-bg-darkest" },
+            { id: "qa", label: "QA (Ice)", activeClass: "border-accent-blue text-accent-blue bg-bg-darkest" },
           ] as const).map((subTab) => (
             <button
               key={subTab.id}
               onClick={() => handleCardTabChange(subTab.id)}
               className={`flex-1 py-3 text-center border-b-2 transition-all font-bold cursor-pointer ${
                 activeCardsTab === subTab.id
-                  ? "border-[#5BFFB5] text-[#5BFFB5] bg-[#0A0A0F]"
+                  ? subTab.activeClass
                   : "border-transparent text-zinc-400 hover:text-zinc-350"
               }`}
             >
@@ -249,7 +254,7 @@ export default function LobbyCardsClient() {
         <div className="p-6 flex-1 space-y-6">
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b border-zinc-900 pb-2">
-              <h2 className="font-mono text-lg font-bold uppercase tracking-wide" style={{ color: roleColor }}>
+              <h2 className={`font-mono text-lg font-bold uppercase tracking-wide ${roleTextClass}`}>
                 {roleName}
               </h2>
               <span className="font-mono text-[10px] text-zinc-500 tracking-wider">[{elementText}]</span>
@@ -259,7 +264,7 @@ export default function LobbyCardsClient() {
               {roleCards.map((card) => (
                 <div
                   key={card.id}
-                  className="bg-[#121220] border border-zinc-800 p-5 rounded-sm flex flex-col justify-between hover:border-zinc-700 transition-colors relative"
+                  className="bg-panel-dark border border-zinc-800 p-5 rounded-sm flex flex-col justify-between hover:border-zinc-700 transition-colors relative"
                 >
                   <div className="space-y-3">
                     <div className="flex justify-between items-start">
@@ -267,12 +272,7 @@ export default function LobbyCardsClient() {
                         {card.name}
                       </span>
                       <span
-                        className="font-mono text-[9px] font-bold px-2 py-0.5 rounded-sm"
-                        style={{
-                          background: `${roleColor}12`,
-                          color: roleColor,
-                          border: `1px solid ${roleColor}25`,
-                        }}
+                        className={`font-mono text-[9px] font-bold px-2 py-0.5 rounded-sm border ${roleBgClass} ${roleTextClass} ${roleBorderClass}`}
                       >
                         {card.cost} AP
                       </span>
@@ -294,3 +294,4 @@ export default function LobbyCardsClient() {
     </motion.div>
   );
 }
+

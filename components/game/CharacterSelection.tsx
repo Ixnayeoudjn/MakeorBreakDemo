@@ -51,30 +51,30 @@ export default function CharacterSelection() {
             <AnimatedGrid />
             <div className="relative z-20">
                 {/* Header Section */}
-                <section className="mb-12 border-l-4 border-[#31e19a] pl-8">
+                <section className="mb-12 border-l-4 border-brand-neon pl-8">
                     <div>
-                        <h1 className="text-5xl font-bold uppercase tracking-tighter text-[#31e19a] mb-2">
+                        <h1 className="text-5xl font-bold uppercase tracking-tighter text-brand-neon mb-2">
                             Character Selection
                         </h1>
-                        <p className="text-[#a0a0a0] max-w-2xl font-mono text-sm">
+                        <p className="text-zinc-400 max-w-2xl font-mono text-sm">
                             Choose your intern role. Each brings unique skills to survive the sprint.
-                            Room: <span className="text-[#31e19a] font-bold">{code}</span>
+                            Room: <span className="text-brand-neon font-bold">{code}</span>
                         </p>
                     </div>
                 </section>
 
-                <Suspense fallback={<div className="min-h-screen bg-[#0c0c0e] flex items-center justify-center text-[#f8f8fa]">Loading...</div>}>
+                <Suspense fallback={<div className="min-h-screen bg-bg-darkest flex items-center justify-center text-[#f8f8fa]">Loading...</div>}>
                     <Registry onSelectClass={handleSelectClass} selectedClass={selectedClass} />
                 </Suspense>
 
                 {/* Action Button */}
-                <div className="flex justify-center pt-12 mt-12 border-t border-[#404040]">
+                <div className="flex justify-center pt-12 mt-12 border-t border-zinc-800">
                     <button
                         onClick={handleStartGame}
                         disabled={!selectedClass}
                         className={`px-8 py-3 font-bold uppercase font-mono text-sm tracking-widest transition-all duration-300 ${selectedClass
-                            ? "bg-[#31e19a] text-[#0c0c0e] hover:bg-[#2cd080] active:scale-95 shadow-[0_0_20px_rgba(49,225,154,0.3)]"
-                            : "bg-[#404040] text-[#707070] cursor-not-allowed opacity-50"
+                            ? "bg-brand-neon text-bg-darkest hover:bg-brand-neon/90 active:scale-95 shadow-[0_0_20px_rgba(93,202,165,0.3)]"
+                            : "bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-50"
                             }`}
                     >
                         Lock In & Deploy
@@ -83,8 +83,9 @@ export default function CharacterSelection() {
             </div>
 
             {/* Background Grid */}
-            <div className="absolute inset-0 opacity-5 pointer-events-none bg-[linear-gradient(0deg,transparent_24%,rgba(49,225,154,.05)_25%,rgba(49,225,154,.05)_26%,transparent_27%,transparent_74%,rgba(49,225,154,.05)_75%,rgba(49,225,154,.05)_76%,transparent_77%,transparent),linear-gradient(90deg,transparent_24%,rgba(49,225,154,.05)_25%,rgba(49,225,154,.05)_26%,transparent_27%,transparent_74%,rgba(49,225,154,.05)_75%,rgba(49,225,154,.05)_76%,transparent_77%,transparent)] bg-size-[50px_50px]"></div>
+            <div className="absolute inset-0 opacity-5 pointer-events-none bg-[linear-gradient(0deg,transparent_24%,rgba(93,202,165,.05)_25%,rgba(93,202,165,.05)_26%,transparent_27%,transparent_74%,rgba(93,202,165,.05)_75%,rgba(93,202,165,.05)_76%,transparent_77%,transparent),linear-gradient(90deg,transparent_24%,rgba(93,202,165,.05)_25%,rgba(93,202,165,.05)_26%,transparent_27%,transparent_74%,rgba(93,202,165,.05)_75%,rgba(93,202,165,.05)_76%,transparent_77%,transparent)] bg-size-[50px_50px]"></div>
         </main>
+
     );
 }
 
