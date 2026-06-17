@@ -11,6 +11,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "@supabase/supabase-js": "^2.108.2",
     "clsx": "^2.1.1",
     "motion": "^12.40.0",
@@ -30,6 +31,7 @@
     "eslint-config-next": "16.2.9",
     "husky": "^9.1.7",
     "postcss": "^8",
+    "prisma": "^6.19.3",
     "tailwindcss": "^4.3.1",
     "typescript": "^6.0.3"
   }

@@ -1,0 +1,83 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Room {
+  id         String      @id @default(uuid()) @db.Uuid
+  code       String      @unique @db.VarChar(6)
+  hostId     String      @map("host_id") @db.Uuid
+  status     String      @db.VarChar(20) // 'lobby', 'active', 'ended'
+  theme      String      @db.VarChar(50)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  players    Player[]
+  gameState  GameState[]
+  cacheDrops CacheDrop[]
+  eventLogs  EventLog[]
+
+  @@map("rooms")
+}
+
+model Player {
+  id             String     @id @default(uuid()) @db.Uuid
+  roomId         String     @map("room_id") @db.Uuid
+  sessionToken   String     @map("session_token") @db.Uuid
+  displayName    String     @map("display_name") @db.VarChar(100)
+  avatarColor    String     @map("avatar_color") @db.VarChar(20)
+  classId        String     @map("class_id") @db.VarChar(50)
+  hp             Int        @default(100)
+  ap             Int        @default(3)
+  cardsRemaining Int        @default(6) @map("cards_remaining")
+  isCrashed      Boolean    @default(false) @map("is_crashed")
+  isHost         Boolean    @default(false) @map("is_host")
+  joinedAt       DateTime   @default(now()) @map("joined_at") @db.Timestamptz
+  room           Room       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  claimedDrops   CacheDrop[]
+
+  @@map("players")
+}
+
+model GameState {
+  id                 String    @id @default(uuid()) @db.Uuid
+  roomId             String    @map("room_id") @db.Uuid
+  sprintProgress     Int       @default(0) @map("sprint_progress")
+  currentTicketRole  String?   @map("current_ticket_role") @db.VarChar(50)
+  turnPhase          String    @default("draw") @map("turn_phase") @db.VarChar(50)
+  bossActive         Boolean   @default(true) @map("boss_active")
+  bossHp             Int       @default(100) @map("boss_hp")
+  globalTimerEndsAt  DateTime? @map("global_timer_ends_at") @db.Timestamptz
+  ticketTimerEndsAt  DateTime? @map("ticket_timer_ends_at") @db.Timestamptz
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  room               Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@map("game_state")
+}
+
+model CacheDrop {
+  id              String    @id @default(uuid()) @db.Uuid
+  roomId          String    @map("room_id") @db.Uuid
+  dropType        String    @map("drop_type") @db.VarChar(50) // 'checkpoint_commit', 'cold_boot', etc.
+  claimedByPlayer String?   @map("claimed_by_player_id") @db.Uuid
+  droppedAt       DateTime  @default(now()) @map("dropped_at") @db.Timestamptz
+  claimedAt       DateTime? @map("claimed_at") @db.Timestamptz
+  room            Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  player          Player?   @relation(fields: [claimedByPlayer], references: [id], onDelete: SetNull)
+
+  @@map("cache_drops")
+}
+
+model EventLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  roomId    String   @map("room_id") @db.Uuid
+  eventType String   @map("event_type") @db.VarChar(100)
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@map("event_log")
+}
