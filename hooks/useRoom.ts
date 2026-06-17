@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Player } from "@/lib/game/types";
+import { Player, Room } from "@/lib/game/types";
 import { getPusherClient } from "@/lib/pusher/client";
 
 export function useRoom(roomCode: string) {
   const [players, setPlayers] = useState<Player[]>([]);
+  const [room, setRoom] = useState<Room | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,6 +21,7 @@ export function useRoom(roomCode: string) {
       }
       const data = await res.json();
       
+      setRoom(data);
       // Map database players to state
       setPlayers(data.players || []);
     } catch (err) {
@@ -52,14 +54,28 @@ export function useRoom(roomCode: string) {
       });
     });
 
+    // Listen for player-updated event
+    channel.bind("player-updated", (data: { player: Player }) => {
+      setPlayers((prev) => {
+        return prev.map((p) => (p.id === data.player.id ? data.player : p));
+      });
+    });
+
+    // Add a polling fallback interval every 2.5 seconds
+    const pollInterval = setInterval(() => {
+      fetchRoster();
+    }, 2500);
+
     return () => {
       clearTimeout(timer);
+      clearInterval(pollInterval);
       channel.unbind("player-joined");
+      channel.unbind("player-updated");
       pusher.unsubscribe(channelName);
     };
   }, [roomCode, fetchRoster]);
 
-  return { players, isLoading, error, refresh: fetchRoster };
+  return { players, room, isLoading, error, refresh: fetchRoster };
 }
 
 

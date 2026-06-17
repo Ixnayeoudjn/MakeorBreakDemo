@@ -1,148 +1,219 @@
 "use client";
 
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { useState, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 import Registry from "../ui/Registry";
 import { AnimatedGrid } from "../ui/AnimateGrid";
-
+import { useRoom } from "@/hooks/useRoom";
+import { getPusherClient } from "@/lib/pusher/client";
+import { classes } from "@/lib/game/characters";
 
 export default function CharacterSelection() {
-    const searchParams = useSearchParams();
-    const router = useRouter();
-    const pathname = usePathname();
-    const code = searchParams.get("code") || "UNKNOWN";
-    const initialClass = searchParams.get("class") || null;
-    const [selectedClass, setSelectedClass] = useState<string | null>(initialClass);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const code = searchParams.get("code") || "UNKNOWN";
+  
+  // Real-time room and players sync
+  const { players, room, isLoading } = useRoom(code);
+  const [selectedClass, setSelectedClass] = useState<string | null>(null);
+  const [lockedIn, setLockedIn] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-    // update URL `class` param whenever a class is selected from the registry
-    const handleSelectClass = (classId: string) => {
-        setSelectedClass(classId);
+  // Retrieve user session token
+  const [sessionToken] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("session_token");
+    }
+    return null;
+  });
 
-        // Update the URL query param without causing a client navigation (no scroll)
-        if (typeof window !== "undefined") {
-            try {
-                const params = new URLSearchParams(window.location.search);
-                params.set("class", classId);
-                const newUrl = `${pathname}?${params.toString()}`;
-                window.history.replaceState({}, "", newUrl);
-                return;
-            } catch {
-                router.replace(`${pathname}?code=${code}&class=${classId}`);
-            }
-        }
+  const isSolo = room ? room.theme === "Solo Mode" : false;
 
-        // Last-resort fallback for environments without window
-        try {
-            const params = new URLSearchParams(Array.from(searchParams.entries()));
-            params.set("class", classId);
-            router.replace(`${pathname}?${params.toString()}`);
-        } catch {
-            router.replace(`${pathname}?code=${code}&class=${classId}`);
-        }
+  // Identify my player state and whether I'm the host
+  const myPlayer = players.find((p) => p.sessionToken === sessionToken);
+  const isHost = myPlayer ? myPlayer.isHost : false;
+
+  // Track which classes have been locked in by OTHER players in this room
+  const takenClasses = players
+    .filter((p) => p.classId !== "unassigned" && p.sessionToken !== sessionToken)
+    .map((p) => p.classId);
+
+  // Check if everyone has chosen/locked a class
+  const allPlayersLocked = players.length > 0 && players.every((p) => p.classId !== "unassigned");
+
+  // Listen for match-started event via Pusher (to redirect guest players)
+  useEffect(() => {
+    if (!code || !selectedClass || !lockedIn) return;
+
+    const pusher = getPusherClient();
+    const channelName = `room-${code}`;
+    const channel = pusher.subscribe(channelName);
+
+    channel.bind("match-started", () => {
+      router.push(`/game?code=${code}&class=${selectedClass}`);
+    });
+
+    return () => {
+      channel.unbind("match-started");
+      pusher.unsubscribe(channelName);
     };
+  }, [code, selectedClass, lockedIn, router]);
 
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+  // Poll-based fallback redirect if database status transitions to 'active'
+  useEffect(() => {
+    if (room && room.status === "active" && selectedClass && lockedIn) {
+      router.push(`/game?code=${code}&class=${selectedClass}`);
+    }
+  }, [room, code, selectedClass, lockedIn, router]);
 
-    const handleStartGame = async () => {
-        if (!selectedClass) return;
+  // Handle locking in the selected class
+  const handleLockIn = async () => {
+    if (!selectedClass || !sessionToken) return;
 
-        try {
-            setLoading(true);
-            setError(null);
+    try {
+      setLoading(true);
+      setError(null);
 
-            // Read session particulars from localStorage
-            let displayName = typeof window !== "undefined" ? localStorage.getItem("display_name") : null;
-            if (!displayName) {
-                displayName = `Intern_${Math.floor(100 + Math.random() * 900)}`;
-                if (typeof window !== "undefined") {
-                    localStorage.setItem("display_name", displayName);
-                }
-            }
+      const res = await fetch(`/api/room/${code}/select-class`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionToken,
+          classId: selectedClass,
+        }),
+      });
 
-            let sessionToken = typeof window !== "undefined" ? localStorage.getItem("session_token") : null;
-            if (!sessionToken) {
-                sessionToken = crypto.randomUUID();
-                if (typeof window !== "undefined") {
-                    localStorage.setItem("session_token", sessionToken);
-                }
-            }
+      if (!res.ok) {
+        throw new Error(await res.text() || "Failed to lock in class.");
+      }
 
-            const isHost = searchParams.get("host") === "true";
+      setLockedIn(true);
 
-            const res = await fetch("/api/room/join", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    code,
-                    displayName,
-                    avatarColor: isHost ? "#5DCAA5" : "#FFB347",
-                    classId: selectedClass,
-                    sessionToken,
-                    isHost,
-                }),
-            });
+      // If Solo Mode, start the game immediately
+      if (isSolo) {
+        await fetch(`/api/room/${code}/start`, { method: "POST" });
+        router.push(`/game?code=${code}&class=${selectedClass}`);
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "Error selecting class");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-            if (!res.ok) {
-                throw new Error(await res.text() || "Failed to register player session");
-            }
+  // Host starts the match
+  const handleStartGame = async () => {
+    if (!selectedClass) return;
+    try {
+      setLoading(true);
+      setError(null);
 
-            router.push(`/setup?code=${code}&class=${selectedClass}`);
-        } catch (err) {
-            console.error(err);
-            setError(err instanceof Error ? err.message : "Error joining lobby");
-        } finally {
-            setLoading(false);
-        }
-    };
+      const res = await fetch(`/api/room/${code}/start`, {
+        method: "POST",
+      });
 
-    return (
-        <main className="min-h-screen bg-[#0c0c0e] text-[#f8f8fa] p-8">
-            <AnimatedGrid />
-            <div className="relative z-20">
-                {/* Header Section */}
-                <section className="mb-12 border-l-4 border-brand-neon pl-8">
-                    <div>
-                        <h1 className="text-5xl font-bold uppercase tracking-tighter text-brand-neon mb-2">
-                            Character Selection
-                        </h1>
-                        <p className="text-zinc-400 max-w-2xl font-mono text-sm">
-                            Choose your intern role. Each brings unique skills to survive the sprint.
-                            Room: <span className="text-brand-neon font-bold">{code}</span>
-                        </p>
-                    </div>
-                </section>
+      if (!res.ok) {
+        throw new Error(await res.text() || "Failed to start match.");
+      }
 
-                {error && (
-                  <div className="bg-danger-red/10 border border-danger-red/30 p-3 text-danger-red text-center font-mono text-xs mb-6 max-w-5xl mx-auto">
-                    ⚠ {error}
-                  </div>
-                )}
+      // Transition host directly (other players transition via Pusher event bind)
+      router.push(`/game?code=${code}&class=${selectedClass}`);
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "Error starting match");
+      setLoading(false);
+    }
+  };
 
-                <Suspense fallback={<div className="min-h-screen bg-bg-darkest flex items-center justify-center text-[#f8f8fa]">Loading...</div>}>
-                    <Registry onSelectClass={handleSelectClass} selectedClass={selectedClass} />
-                </Suspense>
+  return (
+    <main className="min-h-screen bg-[#0c0c0e] text-[#f8f8fa] p-8 relative">
+      <AnimatedGrid />
+      <div className="relative z-20 max-w-7xl mx-auto w-full">
+        {/* Header Section */}
+        <section className="mb-8 border-l-4 border-brand-neon pl-8 flex justify-between items-end flex-wrap gap-4 font-mono">
+          <div>
+            <h1 className="text-4xl font-extrabold uppercase tracking-tighter text-brand-neon mb-1">
+              Class Selection
+            </h1>
+            <p className="text-zinc-400 text-xs">
+              {isSolo ? "SOLO TRAINING SESSION" : `MULTIPLAYER SESSION // ROOM CODE: ${code}`}
+            </p>
+          </div>
+          <div className="flex gap-4 items-center">
+            {/* Live picker status bar */}
+            {!isSolo && (
+              <div className="bg-panel-dark px-4 py-2 border border-zinc-800 rounded-sm text-xs flex gap-4">
+                <span className="text-zinc-550">Locked operators:</span>
+                <span className="text-brand-neon font-bold">
+                  {players.filter((p) => p.classId !== "unassigned").length} / {players.length}
+                </span>
+              </div>
+            )}
+          </div>
+        </section>
 
-                {/* Action Button */}
-                <div className="flex justify-center pt-12 mt-12 border-t border-zinc-800">
-                    <button
-                        onClick={handleStartGame}
-                        disabled={!selectedClass || loading}
-                        className={`px-8 py-3 font-bold uppercase font-mono text-sm tracking-widest transition-all duration-300 ${selectedClass && !loading
-                            ? "bg-brand-neon text-bg-darkest hover:bg-brand-neon/90 active:scale-95 shadow-[0_0_20px_rgba(93,202,165,0.3)] cursor-pointer"
-                            : "bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-50"
-                            }`}
-                    >
-                        {loading ? "Registering..." : "Lock In & Deploy"}
-                    </button>
-                </div>
+        {error && (
+          <div className="bg-danger-red/10 border border-danger-red/30 p-3 text-danger-red text-center font-mono text-xs mb-6 rounded">
+            ⚠ {error}
+          </div>
+        )}
+
+        {/* Card Registry Grid */}
+        <div className="relative">
+          {isLoading ? (
+            <div className="text-center py-24 text-sm font-mono text-zinc-550 animate-pulse">
+              LOADING OPERATIONAL DISCIPLINES...
             </div>
+          ) : (
+            <Registry onSelectClass={(cId) => !lockedIn && setSelectedClass(cId)} selectedClass={selectedClass} takenClasses={takenClasses} />
+          )}
+        </div>
 
+        {/* Action Controls Footer */}
+        <div className="flex flex-col items-center justify-center pt-8 mt-12 border-t border-zinc-850 gap-4 font-mono">
+          {!lockedIn ? (
+            <button
+              onClick={handleLockIn}
+              disabled={!selectedClass || loading}
+              className={`px-12 py-4 font-bold uppercase text-xs tracking-widest transition-all duration-300 rounded-sm ${
+                selectedClass && !loading
+                  ? "bg-brand-neon text-bg-darkest hover:bg-brand-neon/90 active:scale-95 shadow-[0_0_20px_rgba(93,202,165,0.25)] cursor-pointer"
+                  : "bg-zinc-950 border border-zinc-850 text-zinc-650 cursor-not-allowed"
+              }`}
+            >
+              {loading ? "LOCKING IN..." : "Lock In Operator"}
+            </button>
+          ) : (
+            <div className="w-full max-w-md flex flex-col gap-4 items-center">
+              <div className="text-center bg-brand-neon/5 border border-brand-neon/20 px-6 py-3 rounded-sm text-brand-neon text-xs">
+                ✓ operator signature locked: {(classes.find(c => c.id === selectedClass)?.name || "").toUpperCase()}
+              </div>
 
-            {/* Background Grid */}
-            <div className="absolute inset-0 opacity-5 pointer-events-none bg-[linear-gradient(0deg,transparent_24%,rgba(93,202,165,.05)_25%,rgba(93,202,165,.05)_26%,transparent_27%,transparent_74%,rgba(93,202,165,.05)_75%,rgba(93,202,165,.05)_76%,transparent_77%,transparent),linear-gradient(90deg,transparent_24%,rgba(93,202,165,.05)_25%,rgba(93,202,165,.05)_26%,transparent_27%,transparent_74%,rgba(93,202,165,.05)_75%,rgba(93,202,165,.05)_76%,transparent_77%,transparent)] bg-size-[50px_50px]"></div>
-        </main>
-
-    );
+              {!isSolo && (
+                <div className="w-full">
+                  {isHost ? (
+                    <button
+                      onClick={handleStartGame}
+                      disabled={!allPlayersLocked || loading}
+                      className="w-full py-4 bg-brand-neon text-bg-darkest font-bold tracking-widest text-xs uppercase hover:bg-brand-neon/90 active:scale-95 transition-all shadow-[0_0_20px_rgba(93,202,165,0.2)] disabled:opacity-40 disabled:cursor-not-allowed rounded-sm cursor-pointer"
+                    >
+                      {loading ? "INITIALIZING MATRICES..." : allPlayersLocked ? "START MATCH DEPLOYMENT" : "AWAITING LOCK-IN OF ALL OPERATORS"}
+                    </button>
+                  ) : (
+                    <div className="bg-zinc-900 border border-zinc-850 p-4 text-center rounded-sm w-full">
+                      <p className="text-xs text-zinc-450 animate-pulse uppercase tracking-wider">
+                        WAITING FOR HOST TO COMMENCE MATCH DEPLOYMENT...
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </main>
+  );
 }
-

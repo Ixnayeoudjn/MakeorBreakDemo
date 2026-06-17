@@ -6,9 +6,10 @@ import AnimatedSprite from "@/components/character/AnimatedSprite";
 interface RegistryProps {
     onSelectClass: (className: string) => void;
     selectedClass: string | null;
+    takenClasses?: string[];
 }
 
-export default function Registry({ onSelectClass, selectedClass }: RegistryProps) {
+export default function Registry({ onSelectClass, selectedClass, takenClasses = [] }: RegistryProps) {
     const [processingClass, setProcessingClass] = useState<string | null>(null);
     const [hoveredClassId, setHoveredClassId] = useState<string | null>(null);
 
@@ -41,22 +42,23 @@ export default function Registry({ onSelectClass, selectedClass }: RegistryProps
                     };
 
                     const accent = getAccentColor(cls.core);
+                    const isTaken = takenClasses.includes(cls.id) || cls.taken;
                     return (
                         <div
                             key={cls.id}
                             data-id={cls.id}
                             onMouseEnter={() => setHoveredClassId(cls.id)}
                             onMouseLeave={() => setHoveredClassId(null)}
-                            className={`group relative flex flex-col overflow-hidden transition-all duration-300 ${cls.playable ? "" : "cursor-not-allowed"
+                            className={`group relative flex flex-col overflow-hidden transition-all duration-300 ${cls.playable && !isTaken ? "" : "cursor-not-allowed"
                                 } ${selectedClass === cls.id
                                     ? `border-2 ${accent.text.replace("text-", "border-")} shadow-[0_0_20px_rgba(49,225,154,0.2)]`
-                                    : cls.playable
+                                    : cls.playable && !isTaken
                                         ? `${accent.border} ${accent.shadow}`
                                         : "border border-[#404040] opacity-60 grayscale"
                                 } bg-[#16161a]`}
                         >
                             {/* Status Badge */}
-                            {cls.playable && (
+                            {cls.playable && !isTaken && (
                                 <div className="absolute top-4 right-4 z-10">
                                     <span className={`text-[10px] font-bold px-3 py-1 tracking-widest uppercase ${cls.core === "Strategists"
                                         ? "bg-[#c68315] text-[#0c0c0e]"
@@ -69,17 +71,17 @@ export default function Registry({ onSelectClass, selectedClass }: RegistryProps
                                 </div>
                             )}
 
-                            {!cls.playable && cls.taken && (
+                            {isTaken && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center z-20 bg-[#0c0c0e]/80 backdrop-blur-md">
                                     <div className="bg-[#1e1e24] p-4 border border-[#d32f2f] rounded flex flex-col items-center transform -rotate-2">
                                         <div className="text-3xl mb-2">👤</div>
                                         <span className="text-[#d32f2f] font-mono text-xs font-bold uppercase tracking-widest">Taken by another player</span>
-                                        <p className="text-[#a0a0a0] font-mono text-[9px] mt-1">USER_ID: PHANTOM_01</p>
+                                        <p className="text-[#a0a0a0] font-mono text-[9px] mt-1">LOCKED IN SECTOR</p>
                                     </div>
                                 </div>
                             )}
 
-                            {!cls.playable && !cls.taken && (
+                            {!cls.playable && !isTaken && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center z-20 bg-[#0c0c0e]/40 backdrop-blur-sm">
                                     <div className="text-5xl mb-3">🔒</div>
                                     <span className="bg-[#1e1e24] text-[#31e19a] px-4 py-2 border border-[#404040] font-mono text-xs font-bold uppercase tracking-widest">
@@ -144,9 +146,9 @@ export default function Registry({ onSelectClass, selectedClass }: RegistryProps
                                         Element: {cls.element}
                                     </span>
                                     <button
-                                        onClick={() => handleSelect(cls.id, cls.name, cls.playable)}
-                                        disabled={!cls.playable || processingClass === cls.id}
-                                        className={`relative px-4 py-2 font-bold uppercase font-mono text-xs tracking-widest transition-all duration-200 glitch-hover ${cls.playable
+                                        onClick={() => handleSelect(cls.id, cls.name, cls.playable && !isTaken)}
+                                        disabled={!cls.playable || isTaken || processingClass === cls.id}
+                                        className={`relative px-4 py-2 font-bold uppercase font-mono text-xs tracking-widest transition-all duration-200 glitch-hover ${cls.playable && !isTaken
                                             ? processingClass === cls.id
                                                 ? "bg-[#ffffff] text-[#0c0c0e]"
                                                 : cls.core === "Strategists"
