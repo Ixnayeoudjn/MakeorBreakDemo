@@ -8,7 +8,7 @@
 
 ---
 
-> For the database schema, realtime channels, database client configuration, and game engine logic, see `BACKEND_DOCUMENTATION.md`.
+> For the realtime architecture, Pusher.io configuration, and game engine logic, see `BACKEND_DOCUMENTATION.md`.
 
 ## Table of Contents
 
@@ -36,13 +36,13 @@
 | Language | TypeScript |
 | Styling | Tailwind CSS v4 |
 | State Management | Zustand |
-| Realtime Sync | Supabase JS Client (Realtime Broadcast channels) |
+| Realtime Sync | Pusher.io |
 | Animations | Motion (formerly Framer Motion) |
 | Icons | Lucide React |
 
 ### Key Capabilities
 
-- **Cooperative Multiplayer**: Real-time room joining and lobby mechanics using Supabase.
+- **Cooperative Multiplayer**: Real-time room joining and lobby mechanics using Pusher.io.
 - **Turn-based Battles**: Solve ticket-based development puzzles to deal damage to the boss and advance sprint progress.
 - **Dynamic Roles**: Playable developer archetypes (Web Dev, PM, QA) with unique abilities and puzzle styles.
 - **Live Stream Broadcasting**: Idle team members can spec the active solver's workspace and cast support cards.
@@ -90,16 +90,23 @@ Anonymous Session registration: Enter any display name to generate a guest sessi
 
 Create `.env.local` or `.env`:
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+# Database (AWS RDS)
+DATABASE_URL=postgresql://user:password@host:5432/dbname
+
+# Pusher.io
+NEXT_PUBLIC_PUSHER_APP_KEY=your-pusher-app-key
+PUSHER_APP_ID=your-pusher-app-id
+PUSHER_SECRET=your-pusher-secret
+NEXT_PUBLIC_PUSHER_CLUSTER=your-pusher-cluster
 ```
 
 | Variable | Description | Default |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase API URL endpoint | `https://placeholder.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public anon key | `placeholder` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase server service key | `placeholder` |
+| `DATABASE_URL` | AWS RDS PostgreSQL connection string | `placeholder` |
+| `NEXT_PUBLIC_PUSHER_APP_KEY` | Pusher.io public app key | `placeholder` |
+| `PUSHER_APP_ID` | Pusher.io server app ID | `placeholder` |
+| `PUSHER_SECRET` | Pusher.io server secret | `placeholder` |
+| `NEXT_PUBLIC_PUSHER_CLUSTER` | Pusher.io cluster region | `placeholder` |
 
 ---
 
@@ -138,7 +145,7 @@ components/
 │   ├── LiveStream.tsx                  # Screenshare view of active puzzle solver
 │   ├── ReactionPanel.tsx               # Action buttons for casting support cards
 │   ├── CardHand.tsx                    # Hand deck UI showing available abilities
-│   ├── BugOverlay.tsx                  # Screen shake/blur filter on database crash event
+│   ├── BugOverlay.tsx                  # Screen shake/blur filter on critical bug event
 │   ├── EventLog.tsx                    # Action terminal message log
 │   ├── AssistDialog.tsx                # Confirmation modal for teammate peer assist
 │   ├── BossBar.tsx                     # Micromanager health bar and combo stats
@@ -155,18 +162,21 @@ store/
 └── gameStore.ts                        # Zustand store for matching active room and roster status
 
 hooks/
-├── useGameState.ts                     # Realtime Room Broadcast subscriber
+├── useGameState.ts                     # Pusher.io WebSocket subscriber
 ├── usePlayerAP.ts                      # AP replenishment tracker
 ├── useRoom.ts                          # Lobby team list watcher
 └── useTimer.ts                         # Match countdown hook
 
 lib/
-├── supabase/
-│   ├── client.ts                       # Browser connection client
-│   ├── server.ts                       # Backend service connection client
-│   └── realtime.ts                     # Broadcast room helpers
+├── db/
+│   └── client.ts                       # PostgreSQL client (AWS RDS in production)
+├── pusher/
+│   ├── client.ts                       # Browser client for Pusher.io
+│   ├── server.ts                       # Server client for Pusher.io
+│   └── realtime.ts                     # Pusher.io channel and event helpers
 ├── game/
 │   ├── constants.ts                    # AP formulas, damage settings
+│   ├── characters.ts                   # Character class definitions and stats
 │   ├── types.ts                        # Type definitions
 │   └── engine.ts                       # Turn resolution state machine
 └── utils.ts                            # Tailwind styles union merge
@@ -176,8 +186,8 @@ lib/
 
 The application follows a strict **Server Page + Client Container** pattern:
 
-1. **Route Pages (`app/` directory)** — Thin Server Pages. Render layouts or load base data.
-2. **Feature Components (`components/` directory)** — Core Client Components using `'use client'`. Owns local client-side interaction and custom hooks.
+1. **Route Pages (`app/` directory)** — Thin Server Pages. Use `page.tsx` for server-side rendering. Do not use `"use client;"` here.
+2. **Feature Components (`components/` directory)** — Core Client Components using `"use client;"`. Only use `"use client;"` on files inside the `components` folder. Owns local client-side interaction and custom hooks.
 
 ---
 
@@ -221,13 +231,13 @@ The primary gameplay loop and lobby views share a retro dark workspace terminal 
 
 Authentication uses client-side guest accounts:
 - Users register via `/join` where they input a display name.
-- A unique `session_token` is generated, persisted in `localStorage`, and dynamically appended as `X-Session-Token` headers for Supabase database clients.
+- A unique `session_token` is generated, persisted in `localStorage`, and used to identify the player within Pusher.io channels and authenticate requests to the AWS RDS database client.
 
 ---
 
 ## 7. Type System
 
-Core database entity mappings are declared in [lib/game/types.ts](file:///Users/marzellasaur/MakeOrBreak-v1/lib/game/types.ts):
+Core database entity and game type definitions are declared in [lib/game/types.ts](file:///Users/marzellasaur/MakeOrBreak-v1/lib/game/types.ts):
 - `Room`: Represents matching state status (`'lobby' | 'active' | 'ended'`).
 - `Player`: Renders HP, AP, cards, and class type roles.
 - `GameState`: Updates turn phases, sprint progress percentage, and boss HP.
@@ -236,9 +246,10 @@ Core database entity mappings are declared in [lib/game/types.ts](file:///Users/
 
 ## 8. Constants & Configuration
 
-Game variables are configured under [lib/game/constants.ts](file:///Users/marzellasaur/MakeOrBreak-v1/lib/game/constants.ts):
-- Ticket timer limits and AP costs.
-- Sprint increments earned per solved ticket.
+Game data is defined as constants in `lib/game/`:
+
+- **[lib/game/constants.ts](file:///Users/marzellasaur/MakeOrBreak-v1/lib/game/constants.ts)**: Ticket timer limits, AP costs, sprint increments, and damage formulas.
+- **[lib/game/characters.ts](file:///Users/marzellasaur/MakeOrBreak-v1/lib/game/characters.ts)**: Playable character class definitions (Web Dev, PM, QA) with stats and abilities.
 
 ---
 
