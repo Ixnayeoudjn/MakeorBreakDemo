@@ -5,7 +5,7 @@
 
 ---
 
-> This document outlines the backend architecture for **Make or Break: The Intern Trials**. The backend utilizes Supabase (PostgreSQL) and Supabase Realtime for multiplayer sync, with state management handled via Zustand.
+> This document outlines the backend architecture for **Make or Break: The Intern Trials**. The backend utilizes Pusher.io for WebSocket management and multiplayer sync, with PostgreSQL (hosted on AWS RDS for production) for persistent data, and state management handled via Zustand.
 
 ## Table of Contents
 
@@ -28,7 +28,7 @@
 17. [Troubleshooting](#17-troubleshooting)
 18. [Realtime Architecture](#18-realtime-architecture)
 19. [Core Game Engine](#19-core-game-engine)
-20. [Database Schema](#20-database-schema)
+20. [Data Layer](#20-data-layer)
 
 ---
 
@@ -36,7 +36,7 @@
 
 This document defines the standard backend API architecture for the Make or Break v1 project using the App Router. The pattern is designed to be:
 
-- **Realtime First**: Multiplayer state is synced via WebSocket using Supabase Realtime.
+- **Realtime First**: Multiplayer state is synced via WebSocket using Pusher.io.
 - **Serverless**: Next.js App Router and Edge Functions for API endpoints.
 - **Anonymous**: No complex accounts; sessions are tied to room joins.
 
@@ -46,8 +46,8 @@ This document defines the standard backend API architecture for the Make or Brea
 |---|---|
 | Framework | Next.js (App Router) |
 | Language | TypeScript |
-| Realtime Sync | Supabase Realtime |
-| Database | PostgreSQL (Supabase) |
+| Realtime Sync | Pusher.io |
+| Database | PostgreSQL (AWS RDS for Production) |
 | State Management | Zustand (`store/gameStore.ts`) |
 | Auth | Anonymous Session Tokens |
 
@@ -59,37 +59,38 @@ Relevant backend and state management directories:
 
 ```
 lib/
-├── supabase/
-│   ├── client.ts             # Browser client for Supabase
-│   ├── server.ts             # Backend service client for Supabase
-│   └── realtime.ts           # Supabase Broadcast Realtime helpers
+├── db/
+│   └── client.ts             # PostgreSQL client (AWS RDS in production)
 ├── game/
 │   ├── constants.ts          # Game design values (AP, HP, timers)
+│   ├── characters.ts         # Character class definitions and stats
 │   ├── engine.ts             # Core state machine logic
-│   └── types.ts              # TypeScript models for DB schema
+│   └── types.ts              # TypeScript models for DB entities
+├── pusher/
+│   ├── client.ts             # Browser client for Pusher.io
+│   ├── server.ts             # Server client for Pusher.io
+│   └── realtime.ts           # Pusher.io channel and event helpers
+└── utils.ts                  # Tailwind styles union merge
 hooks/
-├── useGameState.ts           # Subscribes to live room game updates
+├── useGameState.ts           # Subscribes to live room game updates via Pusher.io
 ├── useTimer.ts               # Manages countdowns and intervals
 ├── usePlayerAP.ts            # Tracks player action points
 └── useRoom.ts                # Syncs active player list
 store/
 └── gameStore.ts              # Zustand store for active match state
-supabase/
-└── migrations/
-    └── 001_initial_schema.sql # PostgreSQL schema definitions
 ```
 
 ---
 
 ## 3. API Configuration
 
-*(Not applicable in the current codebase - Using Supabase client)*
+*(Not applicable in the current codebase — API configuration is handled via AWS RDS client in `lib/db/client.ts`)*
 
 ---
 
 ## 4. HTTP Client
 
-*(Not applicable in the current codebase - Using Supabase client)*
+*(Not applicable in the current codebase — server actions use the AWS RDS client directly)*
 
 ---
 
@@ -116,7 +117,7 @@ supabase/
 Authentication is handled via anonymous session tokens generated on room join. There are no persistent user accounts or passwords required to play.
 
 - **Guest Sessions**: Created in `/app/(auth)/join/page.tsx` when a player enters their display name, or updated in the Lobby Context (`/app/lobby/LobbyContext.tsx`) and stored in client-side `localStorage` under `display_name`.
-- **Headers**: The Supabase browser client (`lib/supabase/client.ts`) is configured to append these anonymous custom headers to requests.
+- **Session Token**: A unique `session_token` is generated per guest and used to identify the player within a Pusher.io channel and authenticate requests to the AWS RDS database client.
 
 ---
 
@@ -130,7 +131,7 @@ Authentication is handled via anonymous session tokens generated on room join. T
 
 **File:** `lib/game/types.ts`
 
-Contains TypeScript models that match the PostgreSQL database schema entities, such as:
+Contains TypeScript models for game entities, such as:
 - `Player`
 - `Room`
 - `Match`
@@ -172,7 +173,7 @@ Defines game design values:
 
 ## 15. Environment Variables
 
-- `.env.local.example` and `.env` contain configuration required to connect to the Supabase instance and other local environment settings.
+- `.env.local.example` and `.env` contain configuration required to connect to the AWS RDS PostgreSQL instance, Pusher.io API credentials (app ID, key, secret, cluster), and other local environment settings.
 
 ---
 
@@ -192,7 +193,7 @@ Defines game design values:
 
 The WebSocket system is the core of the multiplayer experience, keeping the realtime surface deliberately small.
 
-- **Supabase Realtime**: `lib/supabase/realtime.ts` provides helpers to subscribe to and handle Broadcast room events.
+- **Pusher.io**: `lib/pusher/client.ts` and `lib/pusher/server.ts` provide helpers to subscribe to channels, trigger client events, and handle multi-client room sync.
 - **Server-Owned State (WebSocket)**: 
   - Room state and player list
   - Selected roles and duplicate validation
@@ -211,23 +212,41 @@ The WebSocket system is the core of the multiplayer experience, keeping the real
 - **State Machine**: The core logic processing turn changes, damage, progress logs, and boss HP.
 - **Zustand Store**: `store/gameStore.ts` maps the state of the active match, players, and turns for the React UI.
 - **Custom Hooks**: 
-  - `useGameState.ts`: Bridges Supabase Realtime subscriptions with the Zustand store.
+  - `useGameState.ts`: Bridges Pusher.io channel subscriptions with the Zustand store.
   - `useTimer.ts`: Handles active puzzle timers locally.
   - `usePlayerAP.ts`: Manages Action Points logic.
 
 ---
 
-## 20. Database Schema
+## 20. Data Layer
 
-**File:** `supabase/migrations/001_initial_schema.sql`
+The project uses PostgreSQL hosted on AWS RDS for production persistent data, alongside constants defined in `lib/game/` for game design values.
 
-The PostgreSQL database maintains the persistent state of sessions, player status, match history, and scores.
+### Database
 
-**Entities:**
-- `rooms`: id, code, hostId, status, playerIds, themeId
+**Client:** `lib/db/client.ts` — PostgreSQL client configured for AWS RDS in production.
+
+**Entities (managed via AWS RDS):**
+- `rooms`: id, code, status, playerIds, themeId
 - `players`: id, displayName, roomId, classId, hp, ap, isReady, isActive
-- `game_state` / `matches`: id, roomId, gaugeProgress, bossHp, turnIndex, status
-- `cache_drops` / `event_log`: Tracks real-time database actions and logs of the session.
-- **Client Live Feed**: Client-side terminal log items are managed in-memory in the Lobby Context (`/app/lobby/LobbyContext.tsx`) to display real-time navigation and settings events, resetting on page reload.
+- `matches`: id, roomId, gaugeProgress, bossHp, turnIndex, status
+- `event_log`: Tracks real-time game actions and session events.
+
+### Constants (Game Design Values)
+
+Defined in `lib/game/` for game balance logic:
+
+| File | Description |
+|---|---|
+| `lib/game/constants.ts` | Game design values — AP costs, damage formulas, base HP, timers |
+| `lib/game/characters.ts` | Playable character class definitions (Web Dev, PM, QA) with their stats and abilities |
+| `lib/game/types.ts` | TypeScript type definitions for game entities |
+| `lib/game/engine.ts` | Core state machine for turn resolution and game logic |
+
+### State Persistence
+
+- **Match state**: Held in-memory in the Zustand store (`store/gameStore.ts`) and synced across clients via Pusher.io WebSocket channels.
+- **Session/Display name**: Stored in client-side `localStorage` under `display_name`.
+- **Terminal event log**: Managed in-memory in the Lobby Context (`/app/lobby/LobbyContext.tsx`), resetting on page reload.
 
 ---
