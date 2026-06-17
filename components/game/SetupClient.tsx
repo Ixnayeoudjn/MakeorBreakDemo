@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { classes } from "@/lib/game/characters";
 import { AnimatedGrid } from "../ui/AnimateGrid";
+
+import { useRoom } from "@/hooks/useRoom";
 
 interface SetupClientProps {
   code: string;
@@ -13,39 +14,27 @@ interface SetupClientProps {
 
 export default function SetupClient({ code, classId }: SetupClientProps) {
   const router = useRouter();
-  const [playerName, setPlayerName] = useState<string>("INTERN_01");
-
-  // Read display name from localStorage on mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const displayName = localStorage.getItem("display_name");
-      if (displayName) {
-        const handle = setTimeout(() => setPlayerName(displayName), 0);
-        return () => clearTimeout(handle);
-      }
-    }
-  }, []);
+  
+  // Call useRoom to fetch active players list dynamically from database
+  const { players, isLoading } = useRoom(code);
 
   // Map class ID to class details
   const selectedClass = classes.find((c) => c.id === classId);
-  const playerRole = selectedClass?.name || "Unknown Role";
-  const playerElement = selectedClass?.element || "Unknown";
+
 
   // Helper function to get element color styling
   const getElementColor = (core: string) => {
     switch (core) {
       case "Builders":
-        return { bg: "bg-primary-fixed-dim", text: "text-primary-fixed" };
+        return { bg: "bg-cyan-light", text: "text-cyan-primary" };
       case "Strategists":
-        return { bg: "bg-secondary", text: "text-secondary" };
+        return { bg: "bg-amber-light", text: "text-amber-primary" };
       case "Enforcers":
-        return { bg: "bg-tertiary-fixed-dim", text: "text-tertiary-fixed" };
+        return { bg: "bg-coral-light", text: "text-coral-primary" };
       default:
-        return { bg: "bg-primary-fixed-dim", text: "text-primary-fixed" };
+        return { bg: "bg-zinc-800", text: "text-zinc-400" };
     }
   };
-
-  const elementColor = getElementColor(selectedClass?.core || "Builders");
 
   const handleStartGame = () => {
     if (!selectedClass) return;
@@ -138,45 +127,66 @@ export default function SetupClient({ code, classId }: SetupClientProps) {
                 <span className="font-mono text-xs text-brand-neon uppercase tracking-widest font-bold">
                   ROSTER_ACTIVE
                 </span>
-                <span className="font-mono text-xs text-zinc-500">[01 / 03]</span>
+                <span className="font-mono text-xs text-zinc-500">
+                  [{String(players.length).padStart(2, "0")} / 03]
+                </span>
               </div>
 
               <div className="flex flex-col gap-3">
-                {/* Current Player */}
-                <div className="bg-bg-darkest border border-zinc-800 p-3 flex items-center gap-4 relative overflow-hidden group transition-all hover:border-brand-neon">
-                  <div className={`w-12 h-12 ${elementColor.bg} text-bg-darkest flex items-center justify-center font-bold font-mono text-sm rounded`}>
-                    01
+                {isLoading ? (
+                  <div className="text-center py-6 text-xs font-mono text-zinc-500 animate-pulse">
+                    LOADING ROSTER DATA...
                   </div>
-                  <div className="grow">
-                    <div className="flex justify-between mb-1">
-                      <h4 className="font-mono text-sm text-brand-neon font-bold uppercase">
-                        {playerName}
-                      </h4>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm">✓</span>
-                        <span className="font-mono text-xs text-brand-neon uppercase">READY</span>
+                ) : (
+                  players.map((player, idx) => {
+                    const charClass = classes.find((c) => c.id === player.class_id);
+                    const colorData = getElementColor(charClass?.core || "Builders");
+
+                    return (
+                      <div
+                        key={player.id}
+                        className="bg-bg-darkest border border-zinc-800 p-3 flex items-center gap-4 relative overflow-hidden group transition-all hover:border-brand-neon"
+                      >
+                        <div className={`w-12 h-12 ${colorData.bg} text-bg-darkest flex items-center justify-center font-bold font-mono text-sm rounded`}>
+                          {String(idx + 1).padStart(2, "0")}
+                        </div>
+                        <div className="grow">
+                          <div className="flex justify-between mb-1">
+                            <h4 className="font-mono text-sm text-brand-neon font-bold uppercase">
+                              {player.display_name}
+                            </h4>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm">✓</span>
+                              <span className="font-mono text-xs text-brand-neon uppercase">READY</span>
+                            </div>
+                          </div>
+                          <p className="font-mono text-xs text-zinc-500 uppercase">
+                            {charClass?.name || "Intern"} • <span className="text-warning-amber">{charClass?.element || "Lightning"}</span>
+                          </p>
+                        </div>
+                        <div className="absolute right-0 top-0 h-full w-1 bg-brand-neon"></div>
                       </div>
-                    </div>
-                    <p className="font-mono text-xs text-zinc-500 uppercase">
-                      {playerRole} • <span className="text-warning-amber">{playerElement}</span>
-                    </p>
-                  </div>
-                  <div className="absolute right-0 top-0 h-full w-1 bg-brand-neon"></div>
-                </div>
+                    );
+                  })
+
+                )}
               </div>
 
               {/* Waiting for Players Message */}
-              <div className="mt-6 p-4 bg-zinc-900 border border-zinc-800 rounded">
-                <p className="font-mono text-xs text-zinc-500 text-center">
-                  Waiting for other players to join...
-                </p>
-              </div>
+              {players.length < 3 && (
+                <div className="mt-6 p-4 bg-zinc-900 border border-zinc-800 rounded">
+                  <p className="font-mono text-xs text-zinc-500 text-center">
+                    Waiting for other players to join ({players.length}/3)...
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Ready to Start Button */}
             <button
               onClick={handleStartGame}
-              className="w-full bg-brand-neon text-bg-darkest font-bold py-7 uppercase tracking-tighter font-mono text-3xl hover:bg-brand-neon/90 active:scale-95 transition-all duration-200 shadow-[0_0_20px_rgba(93,202,165,0.3)]"
+              disabled={players.length === 0}
+              className="w-full bg-brand-neon text-bg-darkest font-bold py-7 uppercase tracking-tighter font-mono text-3xl hover:bg-brand-neon/90 active:scale-95 transition-all duration-200 shadow-[0_0_20px_rgba(93,202,165,0.3)] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               start_match
             </button>
@@ -186,4 +196,5 @@ export default function SetupClient({ code, classId }: SetupClientProps) {
     </main>
   );
 }
+
 

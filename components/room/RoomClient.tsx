@@ -8,27 +8,72 @@ export default function RoomClient() {
   const router = useRouter();
   const [roomCode, setRoomCode] = useState("");
   const [tab, setTab] = useState<"create" | "join">("create");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleCreateRoom = () => {
-    // Generate a random 6-character room code
-    const newCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-    router.push(`/select?code=${newCode}&host=true`);
+  const handleCreateRoom = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // In V1 lobby, we retrieve the display name or assign a random operator ID
+      const hostId = crypto.randomUUID();
+      const res = await fetch("/api/room/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hostId, theme: "Broken Build Floor" }),
+      });
+
+      if (!res.ok) {
+        throw new Error(await res.text() || "Failed to initialize room session");
+      }
+
+      const data = await res.json();
+      router.push(`/select?code=${data.room.code}&host=true`);
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "Error creating room");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleJoinRoom = (e: React.FormEvent) => {
+  const handleJoinRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     if (roomCode.length !== 6) return;
-    router.push(`/select?code=${roomCode.toUpperCase()}`);
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Verify if the room exists in our database before letting them select a character
+      const uppercaseCode = roomCode.toUpperCase();
+      const res = await fetch(`/api/room/${uppercaseCode}`);
+      
+      if (!res.ok) {
+        if (res.status === 404) {
+          throw new Error("Lobby session not found. Please verify the code.");
+        }
+        throw new Error(await res.text() || "Failed to search for session");
+      }
+
+      router.push(`/select?code=${uppercaseCode}`);
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "Error joining room");
+    } finally {
+      setLoading(false);
+    }
   };
+
 
   return (
     <main
-      className="relative min-h-screen flex items-center justify-center p-6"
-      style={{ background: "#0D0D14" }}
+      className="relative min-h-screen flex items-center justify-center p-6 bg-bg-darkest"
     >
       <AnimatedGrid />
 
-      <div className="relative z-10 w-full max-w-xl bg-[#08080C] border border-[#5BFFB5]/30 rounded-lg p-8 shadow-[0_0_60px_rgba(91,255,181,0.12)] flex flex-col gap-6">
+      <div className="relative z-10 w-full max-w-xl bg-bg-darkest border border-brand-neon/30 rounded-lg p-8 shadow-[0_0_60px_rgba(93,202,165,0.12)] flex flex-col gap-6">
         <div className="absolute inset-0 pointer-events-none bg-repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px) opacity-25" />
 
         <div className="text-center space-y-2 relative">
@@ -40,20 +85,25 @@ export default function RoomClient() {
           </p>
         </div>
 
+        {/* Error Feedback Display */}
+        {error && (
+          <div className="bg-danger-red/10 border border-danger-red/30 p-3 text-danger-red text-center font-mono text-xs relative z-10">
+            ⚠ {error}
+          </div>
+        )}
+
         {/* Tabs */}
         <div className="flex gap-1 relative z-10 font-mono">
           {(["create", "join"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className="flex-1 py-2 text-center text-xs font-bold tracking-widest uppercase transition-all duration-150"
-              style={{
-                background: tab === t ? "#5BFFB5" : "transparent",
-                color: tab === t ? "#0D0D14" : "#5A5A6A",
-                border: `1px solid ${tab === t ? "#5BFFB5" : "rgba(91,255,181,0.15)"
-                  }`,
-                cursor: "pointer",
-              }}
+              disabled={loading}
+              className={`flex-1 py-2 text-center text-xs font-bold tracking-widest uppercase transition-all duration-150 border cursor-pointer ${
+                tab === t
+                  ? "bg-brand-neon text-bg-darkest border-brand-neon"
+                  : "bg-transparent text-zinc-550 border-brand-neon/15"
+              }`}
             >
               {t === "create" ? "HOST A MATCH" : "JOIN SESSION"}
             </button>
@@ -68,9 +118,10 @@ export default function RoomClient() {
               </p>
               <button
                 onClick={handleCreateRoom}
-                className="w-full py-3 bg-[#5BFFB5] text-[#0D0D14] font-bold font-mono tracking-widest text-xs uppercase hover:bg-[#5BFFB5]/90 transition-all shadow-[0_0_15px_rgba(91,255,181,0.25)] active:scale-95"
+                disabled={loading}
+                className="w-full py-3 bg-brand-neon text-bg-darkest font-bold font-mono tracking-widest text-xs uppercase hover:bg-brand-neon/90 transition-all shadow-[0_0_15px_rgba(93,202,165,0.25)] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                DEPLOY NEW INSTANCE
+                {loading ? "INITIALIZING..." : "DEPLOY NEW INSTANCE"}
               </button>
             </div>
           ) : (
@@ -84,24 +135,19 @@ export default function RoomClient() {
                   maxLength={6}
                   value={roomCode}
                   onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                  className="w-full px-4 py-3 bg-[#050508] border border-[#5BFFB5]/25 rounded-sm text-center text-xl font-bold tracking-widest text-[#5BFFB5] focus:outline-none focus:border-[#5BFFB5] focus:ring-0 transition-colors uppercase placeholder:text-[#5BFFB5]/20"
+                  disabled={loading}
+                  className="w-full px-4 py-3 bg-bg-darkest border border-brand-neon/25 rounded-sm text-center text-xl font-bold tracking-widest text-brand-neon focus:outline-none focus:border-brand-neon focus:ring-0 transition-colors uppercase placeholder:text-brand-neon/20"
                   placeholder="XXXXXX"
                 />
               </div>
               <button
                 type="submit"
-                disabled={roomCode.length !== 6}
-                className="w-full py-3 font-bold text-xs tracking-widest uppercase transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed"
-                style={{
-                  background: roomCode.length === 6 ? "#FFB347" : "#1A1A28",
-                  color: roomCode.length === 6 ? "#0D0D14" : "#5A5A6A",
-                  boxShadow:
-                    roomCode.length === 6
-                      ? "0 0 15px rgba(255,179,71,0.25)"
-                      : undefined,
-                }}
+                disabled={roomCode.length !== 6 || loading}
+                className={`w-full py-3 font-bold text-xs tracking-widest uppercase transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed ${
+                  roomCode.length === 6 ? "bg-warning-amber text-bg-darkest shadow-[0_0_15px_rgba(255,179,71,0.25)]" : "bg-[#1A1A28] text-zinc-550"
+                }`}
               >
-                CONNECT TO LOBBY
+                {loading ? "CONNECTING..." : "CONNECT TO LOBBY"}
               </button>
             </form>
           )}
@@ -111,12 +157,13 @@ export default function RoomClient() {
           <span>SECURED CONNECTION</span>
           <button
             onClick={() => router.push("/lobby")}
-            className="hover:text-[#5BFFB5] transition-colors"
+            className="hover:text-brand-neon transition-colors"
           >
             &lt; RETURN TO HUB
           </button>
         </div>
       </div>
     </main>
+
   );
 }

@@ -112,28 +112,25 @@ export default function LobbyClient() {
                   {/* Connector line */}
                   {idx < 3 && (
                     <div
-                      className={`absolute left-2.5 top-5 w-[1px] bottom-[-24px] -translate-x-[0.5px] ${
-                        step.completed ? "bg-brand-neon/30" : "bg-zinc-800"
-                      }`}
+                      className={`absolute left-2.5 top-5 w-[1px] bottom-[-24px] -translate-x-[0.5px] ${step.completed ? "bg-brand-neon/30" : "bg-zinc-800"
+                        }`}
                     />
                   )}
 
                   {/* Indicator square */}
                   <div
-                    className={`w-5 h-5 flex items-center justify-center font-bold text-[10px] shrink-0 border relative z-10 ${
-                      step.completed
+                    className={`w-5 h-5 flex items-center justify-center font-bold text-[10px] shrink-0 border relative z-10 ${step.completed
                         ? "bg-brand-neon text-bg-darkest border-brand-neon shadow-[0_0_8px_rgba(93,202,165,0.3)]"
                         : "border-zinc-800 bg-bg-darkest text-zinc-550"
-                    }`}
+                      }`}
                   >
                     {step.id}
                   </div>
 
                   {/* Text label */}
                   <div
-                    className={`pt-0.5 text-xs transition-colors duration-200 ${
-                      step.completed ? "text-brand-neon font-semibold" : "text-zinc-400"
-                    }`}
+                    className={`pt-0.5 text-xs transition-colors duration-200 ${step.completed ? "text-brand-neon font-semibold" : "text-zinc-400"
+                      }`}
                   >
                     {step.text}
                   </div>
@@ -190,11 +187,10 @@ export default function LobbyClient() {
           <button
             onClick={handleStart}
             disabled={!hasName}
-            className={`w-full font-bold font-mono py-4 uppercase tracking-widest text-xs transition-all active:scale-[0.98] text-center border ${
-              hasName
+            className={`w-full font-bold font-mono py-4 uppercase tracking-widest text-xs transition-all active:scale-[0.98] text-center border ${hasName
                 ? "bg-brand-neon hover:bg-brand-neon/90 text-bg-darkest border-brand-neon shadow-[0_0_25px_rgba(93,202,165,0.25)]"
                 : "bg-zinc-950 border-zinc-800 text-zinc-650 cursor-not-allowed"
-            }`}
+              }`}
           >
             {hasName ? "▶ Initialize Matchmaking" : "Awaiting Configuration"}
           </button>
