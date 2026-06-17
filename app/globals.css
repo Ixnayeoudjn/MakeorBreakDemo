@@ -19,6 +19,14 @@
   --color-workspace: #1C1B18;
   --color-terminal: #2C2B27;
 
+  --color-brand-neon: #5DCAA5; /* Replacing raw #5BFFB5 and #31e19a with consistent cyan-primary style or dedicated brand-neon */
+  --color-brand-green: #5DCAA5;
+  --color-panel-dark: #121220;
+  --color-bg-darkest: #0C0D1B;
+  --color-accent-blue: #7B9CFF;
+  --color-danger-red: #FF4D4D;
+  --color-warning-amber: #FFB347;
+
   --font-sans: var(--font-outfit), sans-serif;
 }
 

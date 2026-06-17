@@ -50,7 +50,8 @@ export default function RegistryClient() {
               )}
               
               {/* Character sprite visual wrapper */}
-              <div className="h-32 mb-4 relative overflow-hidden bg-[#0c0c0f] rounded-lg border border-zinc-800/60 flex items-center justify-center">
+              <div className="h-32 mb-4 relative overflow-hidden bg-bg-darkest rounded-lg border border-zinc-800/60 flex items-center justify-center">
+
                 {cls.playable ? (
                   <AnimatedSprite classId={cls.id} alt={cls.name} size={96} isHovered={hoveredClassId === cls.id} />
                 ) : (

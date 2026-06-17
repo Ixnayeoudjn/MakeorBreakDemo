@@ -61,10 +61,10 @@ export default function LobbyClient() {
         {/* LEFT COLUMN: Name, Profile, Next Steps */}
         <div className="lg:col-span-7 flex flex-col gap-6">
           {/* Sprint Initialization */}
-          <div className="bg-[#121220] border border-zinc-800 p-6 relative">
-            <div className="absolute top-0 left-0 w-8 h-px bg-[#5BFFB5]"></div>
-            <div className="absolute top-0 left-0 w-px h-8 bg-[#5BFFB5]"></div>
-            <h2 className="font-mono text-xs text-[#5BFFB5] uppercase tracking-widest mb-3">
+          <div className="bg-panel-dark border border-zinc-800 p-6 relative">
+            <div className="absolute top-0 left-0 w-8 h-px bg-brand-neon"></div>
+            <div className="absolute top-0 left-0 w-px h-8 bg-brand-neon"></div>
+            <h2 className="font-mono text-xs text-brand-neon uppercase tracking-widest mb-3">
               Sprint Initialization
             </h2>
             <p className="text-zinc-300 text-sm leading-relaxed">
@@ -73,13 +73,13 @@ export default function LobbyClient() {
           </div>
 
           {/* Session Setup (Name Input) */}
-          <div className="bg-[#121220] border border-zinc-800 p-6">
+          <div className="bg-panel-dark border border-zinc-800 p-6">
             <h2 className="font-mono text-xs text-zinc-400 uppercase tracking-widest mb-4">
               Session Setup
             </h2>
             <div className="flex flex-col gap-3 font-mono">
-              <div className="flex items-center gap-2 border border-zinc-800 bg-[#0c0d1b] p-2 focus-within:border-[#5BFFB5] transition-colors">
-                <span className="text-[#5BFFB5] px-2 font-bold font-mono">&gt;</span>
+              <div className="flex items-center gap-2 border border-zinc-800 bg-bg-darkest p-2 focus-within:border-brand-neon transition-colors">
+                <span className="text-brand-neon px-2 font-bold font-mono">&gt;</span>
                 <input
                   type="text"
                   value={displayName}
@@ -91,7 +91,7 @@ export default function LobbyClient() {
                 />
               </div>
               {!hasName && (
-                <p className="text-[10px] text-[#FF4D4D] mt-1">
+                <p className="text-[10px] text-danger-red mt-1">
                   ⚠ Display name is required to initialize matchmaking.
                 </p>
               )}
@@ -99,7 +99,7 @@ export default function LobbyClient() {
           </div>
 
           {/* What happens next */}
-          <div className="bg-[#121220] border border-zinc-800 p-6 font-mono text-xs">
+          <div className="bg-panel-dark border border-zinc-800 p-6 font-mono text-xs">
             <h2 className="text-zinc-400 uppercase tracking-widest mb-6">What Happens Next</h2>
             <div className="flex flex-col gap-6">
               {[
@@ -113,7 +113,7 @@ export default function LobbyClient() {
                   {idx < 3 && (
                     <div
                       className={`absolute left-2.5 top-5 w-[1px] bottom-[-24px] -translate-x-[0.5px] ${
-                        step.completed ? "bg-[#5BFFB5]/30" : "bg-zinc-800"
+                        step.completed ? "bg-brand-neon/30" : "bg-zinc-800"
                       }`}
                     />
                   )}
@@ -122,8 +122,8 @@ export default function LobbyClient() {
                   <div
                     className={`w-5 h-5 flex items-center justify-center font-bold text-[10px] shrink-0 border relative z-10 ${
                       step.completed
-                        ? "bg-[#5BFFB5] text-[#0c0d1b] border-[#5BFFB5] shadow-[0_0_8px_rgba(91,255,181,0.3)]"
-                        : "border-zinc-800 bg-[#0c0d1b] text-zinc-550"
+                        ? "bg-brand-neon text-bg-darkest border-brand-neon shadow-[0_0_8px_rgba(93,202,165,0.3)]"
+                        : "border-zinc-800 bg-bg-darkest text-zinc-550"
                     }`}
                   >
                     {step.id}
@@ -132,7 +132,7 @@ export default function LobbyClient() {
                   {/* Text label */}
                   <div
                     className={`pt-0.5 text-xs transition-colors duration-200 ${
-                      step.completed ? "text-[#5BFFB5] font-semibold" : "text-zinc-400"
+                      step.completed ? "text-brand-neon font-semibold" : "text-zinc-400"
                     }`}
                   >
                     {step.text}
@@ -146,42 +146,42 @@ export default function LobbyClient() {
         {/* RIGHT COLUMN: Checklist, Action Box */}
         <div className="lg:col-span-5 flex flex-col gap-6">
           {/* Match Readiness */}
-          <div className="bg-[#121220] border border-zinc-800 p-6 font-mono text-xs space-y-4">
-            <h3 className="text-[#5BFFB5] uppercase font-bold tracking-wider">
+          <div className="bg-panel-dark border border-zinc-800 p-6 font-mono text-xs space-y-4">
+            <h3 className="text-brand-neon uppercase font-bold tracking-wider">
               Match Readiness
             </h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
                 <span className="text-zinc-400">Connection established</span>
-                <span className="text-[#5BFFB5] font-bold">✓</span>
+                <span className="text-brand-neon font-bold">✓</span>
               </div>
               <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
                 <span className="text-zinc-400">Identity synchronized</span>
-                <span className={hasName ? "text-[#5BFFB5] font-bold" : "text-[#FF4D4D] font-bold"}>
+                <span className={hasName ? "text-brand-neon font-bold" : "text-danger-red font-bold"}>
                   {hasName ? "✓" : "○"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-400">Awaiting room initialization</span>
-                <span className="text-[#FFB347] font-bold">Pending</span>
+                <span className="text-warning-amber font-bold">Pending</span>
               </div>
             </div>
           </div>
 
           {/* Next Required Action Box */}
-          <div className="bg-[#121220] border border-[#FFB347]/30 p-6 font-mono text-xs relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-8 h-px bg-[#FFB347]"></div>
-            <div className="absolute top-0 left-0 w-px h-8 bg-[#FFB347]"></div>
-            <h3 className="text-[#FFB347] uppercase font-bold tracking-wider mb-2">
+          <div className="bg-panel-dark border border-warning-amber/30 p-6 font-mono text-xs relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-8 h-px bg-warning-amber"></div>
+            <div className="absolute top-0 left-0 w-px h-8 bg-warning-amber"></div>
+            <h3 className="text-warning-amber uppercase font-bold tracking-wider mb-2">
               Next Action Required
             </h3>
             {!hasName ? (
               <p className="text-zinc-300 leading-relaxed">
-                Please enter your display name in the <b style={{ color: "#5BFFB5" }}>Session Setup</b> section to configure your user profile.
+                Please enter your display name in the <b className="text-brand-neon">Session Setup</b> section to configure your user profile.
               </p>
             ) : (
               <p className="text-zinc-300 leading-relaxed">
-                Ready to proceed! Click the <b style={{ color: "#5BFFB5" }}>Initialize</b> button to configure or join an active room.
+                Ready to proceed! Click the <b className="text-brand-neon">Initialize</b> button to configure or join an active room.
               </p>
             )}
           </div>
@@ -192,7 +192,7 @@ export default function LobbyClient() {
             disabled={!hasName}
             className={`w-full font-bold font-mono py-4 uppercase tracking-widest text-xs transition-all active:scale-[0.98] text-center border ${
               hasName
-                ? "bg-[#5BFFB5] hover:bg-[#5BFFB5]/90 text-[#0C0D1B] border-[#5BFFB5] shadow-[0_0_25px_rgba(91,255,181,0.25)]"
+                ? "bg-brand-neon hover:bg-brand-neon/90 text-bg-darkest border-brand-neon shadow-[0_0_25px_rgba(93,202,165,0.25)]"
                 : "bg-zinc-950 border-zinc-800 text-zinc-650 cursor-not-allowed"
             }`}
           >
@@ -203,3 +203,4 @@ export default function LobbyClient() {
     </motion.div>
   );
 }
+

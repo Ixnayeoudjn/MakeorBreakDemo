@@ -41,23 +41,24 @@ export default function LobbyRegistryClient() {
             key={cls.id}
             onMouseEnter={() => setHoveredClassId(cls.id)}
             onMouseLeave={() => setHoveredClassId(null)}
-            className={`p-5 border bg-[#121220] relative overflow-hidden transition-all duration-200 ${
-              cls.playable ? "border-zinc-800 hover:border-[#5BFFB5]/30" : "opacity-45 border-zinc-900 grayscale"
+            className={`p-5 border bg-panel-dark relative overflow-hidden transition-all duration-200 ${
+              cls.playable ? "border-zinc-800 hover:border-brand-neon/30" : "opacity-45 border-zinc-900 grayscale"
             }`}
           >
             {!cls.playable && (
-              <div className="absolute top-2 right-2 px-2 py-0.5 bg-[#ff4d4d]/10 text-[9px] text-[#ff4d4d] font-bold border border-[#ff4d4d]/30 font-mono">
+              <div className="absolute top-2 right-2 px-2 py-0.5 bg-danger-red/10 text-[9px] text-danger-red font-bold border border-danger-red/30 font-mono">
                 LOCKED V2
               </div>
             )}
             {cls.playable && (
-              <div className="absolute top-2 right-2 px-2 py-0.5 bg-[#5BFFB5]/10 text-[9px] text-[#5BFFB5] font-bold border border-[#5BFFB5]/30 font-mono">
+              <div className="absolute top-2 right-2 px-2 py-0.5 bg-brand-neon/10 text-[9px] text-brand-neon font-bold border border-brand-neon/30 font-mono">
                 PLAYABLE
               </div>
             )}
 
             {/* Character sprite visual wrapper */}
-            <div className="h-32 mb-4 relative overflow-hidden bg-[#0c0c0f] border border-zinc-800/60 flex items-center justify-center">
+            <div className="h-32 mb-4 relative overflow-hidden bg-bg-darkest border border-zinc-800/60 flex items-center justify-center">
+
               {cls.playable ? (
                 <AnimatedSprite classId={cls.id} alt={cls.name} size={96} isHovered={hoveredClassId === cls.id} />
               ) : (
