@@ -28,7 +28,7 @@ export default function CharacterSelection() {
     return null;
   });
 
-  const isSolo = room ? room.theme === "Solo Mode" : false;
+  const isSolo = players.length === 1;
 
   // Identify my player state and whether I'm the host
   const myPlayer = players.find((p) => p.sessionToken === sessionToken);
@@ -135,17 +135,17 @@ export default function CharacterSelection() {
         <section className="mb-8 border-l-4 border-brand-neon pl-8 flex justify-between items-end flex-wrap gap-4 font-mono">
           <div>
             <h1 className="text-4xl font-extrabold uppercase tracking-tighter text-brand-neon mb-1">
-              Class Selection
+              CLASS & LOADOUT SELECTION
             </h1>
             <p className="text-zinc-400 text-xs">
-              {isSolo ? "SOLO TRAINING SESSION" : `MULTIPLAYER SESSION // ROOM CODE: ${code}`}
+              {isSolo ? "SOLO SPRINT SIMULATION" : `SQUAD LOADOUT LOBBY // SPRINT CODE: ${code}`}
             </p>
           </div>
           <div className="flex gap-4 items-center">
             {/* Live picker status bar */}
             {!isSolo && (
               <div className="bg-panel-dark px-4 py-2 border border-zinc-800 rounded-sm text-xs flex gap-4">
-                <span className="text-zinc-550">Locked operators:</span>
+                <span className="text-zinc-550">Committed interns:</span>
                 <span className="text-brand-neon font-bold">
                   {players.filter((p) => p.classId !== "unassigned").length} / {players.length}
                 </span>
@@ -164,10 +164,10 @@ export default function CharacterSelection() {
         <div className="relative">
           {isLoading ? (
             <div className="text-center py-24 text-sm font-mono text-zinc-550 animate-pulse">
-              LOADING OPERATIONAL DISCIPLINES...
+              SYNCHRONIZING AVAILABLE SQUAD ROLES...
             </div>
           ) : (
-            <Registry onSelectClass={(cId) => !lockedIn && setSelectedClass(cId)} selectedClass={selectedClass} takenClasses={takenClasses} />
+            <Registry onSelectClass={(cId) => !lockedIn && setSelectedClass(cId)} selectedClass={selectedClass} takenClasses={takenClasses} players={players} />
           )}
         </div>
 
@@ -183,12 +183,12 @@ export default function CharacterSelection() {
                   : "bg-zinc-950 border border-zinc-850 text-zinc-650 cursor-not-allowed"
               }`}
             >
-              {loading ? "LOCKING IN..." : "Lock In Operator"}
+              {loading ? "SECURING ROLE..." : "LOCK IN CLASS"}
             </button>
           ) : (
             <div className="w-full max-w-md flex flex-col gap-4 items-center">
               <div className="text-center bg-brand-neon/5 border border-brand-neon/20 px-6 py-3 rounded-sm text-brand-neon text-xs">
-                ✓ operator signature locked: {(classes.find(c => c.id === selectedClass)?.name || "").toUpperCase()}
+                ✓ INTERN LOADOUT SECURED: {(classes.find(c => c.id === selectedClass)?.name || "").toUpperCase()}
               </div>
 
               {!isSolo && (
@@ -199,12 +199,12 @@ export default function CharacterSelection() {
                       disabled={!allPlayersLocked || loading}
                       className="w-full py-4 bg-brand-neon text-bg-darkest font-bold tracking-widest text-xs uppercase hover:bg-brand-neon/90 active:scale-95 transition-all shadow-[0_0_20px_rgba(93,202,165,0.2)] disabled:opacity-40 disabled:cursor-not-allowed rounded-sm cursor-pointer"
                     >
-                      {loading ? "INITIALIZING MATRICES..." : allPlayersLocked ? "START MATCH DEPLOYMENT" : "AWAITING LOCK-IN OF ALL OPERATORS"}
+                      {loading ? "LAUNCHING ENGINES..." : allPlayersLocked ? "LAUNCH SPRINT RUN" : "AWAITING SQUAD COMMITMENT"}
                     </button>
                   ) : (
                     <div className="bg-zinc-900 border border-zinc-850 p-4 text-center rounded-sm w-full">
                       <p className="text-xs text-zinc-450 animate-pulse uppercase tracking-wider">
-                        WAITING FOR HOST TO COMMENCE MATCH DEPLOYMENT...
+                        WAITING FOR LEAD INTERN TO LAUNCH SPRINT RUN...
                       </p>
                     </div>
                   )}
