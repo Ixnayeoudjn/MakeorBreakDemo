@@ -74,7 +74,8 @@ const filesToLint = stagedFiles.filter(file => {
 if (filesToLint.length > 0) {
   console.log('Linting staged files...');
   try {
-    execSync(`pnpm exec eslint ${filesToLint.join(' ')}`, { stdio: 'inherit' });
+    const quotedFiles = filesToLint.map(file => `"${file}"`).join(' ');
+    execSync(`pnpm exec eslint ${quotedFiles}`, { stdio: 'inherit' });
     console.log('\x1b[32m%s\x1b[0m', '✓ All staged files passed lint checks.');
   } catch (error) {
     console.error('\x1b[31m%s\x1b[0m', '❌ Lint checks failed on staged files.');

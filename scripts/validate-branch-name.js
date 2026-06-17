@@ -18,8 +18,8 @@ if (mainBranches.includes(branchName)) {
   process.exit(0);
 }
 
-// Prefixes allowed: feature/, bugfix/, integration/, chore/, docs/
-const allowedPrefixes = ['feature/', 'bugfix/', 'integration/', 'chore/', 'docs/'];
+// Prefixes allowed: feature/, bugfix/, integration/, chore/, docs/, refactor/
+const allowedPrefixes = ['feature/', 'bugfix/', 'integration/', 'chore/', 'docs/', 'refactor/'];
 const hasValidPrefix = allowedPrefixes.some(prefix => branchName.startsWith(prefix));
 
 if (!hasValidPrefix) {
