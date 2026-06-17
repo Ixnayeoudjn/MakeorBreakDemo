@@ -24,36 +24,49 @@ export function LobbyProvider({ children }: { children: React.ReactNode }) {
   // Load display name and settings on mount
   useEffect(() => {
     const savedName = localStorage.getItem("display_name") || "";
-    setDisplayNameState(savedName);
-
     const savedScanlines = localStorage.getItem("show_scanlines");
-    if (savedScanlines !== null) {
-      setShowScanlines(savedScanlines === "true");
-    }
-
     const savedAnimate = localStorage.getItem("animate_scanlines");
-    if (savedAnimate !== null) {
-      setAnimateScanlines(savedAnimate === "true");
-    }
 
-    // Initial logs
-    const time = new Date().toLocaleTimeString();
-    setLogs([
-      `[${time}] System: Initialized Make or Break Hub...`,
-      `[${time}] Socket: Secure operational channel online`,
-      `[${time}] Session: Ready for Operator identification`,
-    ]);
+    const handle = setTimeout(() => {
+      setDisplayNameState(savedName);
+      if (savedScanlines !== null) {
+        setShowScanlines(savedScanlines === "true");
+      }
+      if (savedAnimate !== null) {
+        setAnimateScanlines(savedAnimate === "true");
+      }
+
+      // Initial logs
+      const time = new Date().toLocaleTimeString();
+      setLogs([
+        `[${time}] System: Initialized Make or Break Hub...`,
+        `[${time}] Socket: Secure operational channel online`,
+        `[${time}] Session: Ready for Operator identification`,
+      ]);
+    }, 0);
+
+    return () => clearTimeout(handle);
   }, []);
 
-  const setDisplayName = (val: string) => {
+  const setDisplayName = React.useCallback((val: string) => {
     setDisplayNameState(val);
     localStorage.setItem("display_name", val);
-  };
+  }, []);
 
-  const addLog = (msg: string) => {
+  const addLog = React.useCallback((msg: string) => {
     const time = new Date().toLocaleTimeString();
     setLogs((prev) => [...prev, `[${time}] ${msg}`]);
-  };
+  }, []);
+
+  const handleSetShowScanlines = React.useCallback((val: boolean) => {
+    setShowScanlines(val);
+    localStorage.setItem("show_scanlines", String(val));
+  }, []);
+
+  const handleSetAnimateScanlines = React.useCallback((val: boolean) => {
+    setAnimateScanlines(val);
+    localStorage.setItem("animate_scanlines", String(val));
+  }, []);
 
   return (
     <LobbyContext.Provider
@@ -63,15 +76,9 @@ export function LobbyProvider({ children }: { children: React.ReactNode }) {
         logs,
         addLog,
         showScanlines,
-        setShowScanlines: (val) => {
-          setShowScanlines(val);
-          localStorage.setItem("show_scanlines", String(val));
-        },
+        setShowScanlines: handleSetShowScanlines,
         animateScanlines,
-        setAnimateScanlines: (val) => {
-          setAnimateScanlines(val);
-          localStorage.setItem("animate_scanlines", String(val));
-        },
+        setAnimateScanlines: handleSetAnimateScanlines,
       }}
     >
       {children}

@@ -10,7 +10,13 @@ interface AnimatedSpriteProps {
     isHovered?: boolean;
 }
 
-export default function AnimatedSprite({ classId, alt, size = 128, isHovered }: AnimatedSpriteProps) {
+export default function AnimatedSprite({
+    classId,
+    alt,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    size = 128,
+    isHovered
+}: AnimatedSpriteProps) {
     const [frame, setFrame] = useState(1);
     const [localHovered, setLocalHovered] = useState(false);
 
@@ -18,8 +24,8 @@ export default function AnimatedSprite({ classId, alt, size = 128, isHovered }: 
 
     useEffect(() => {
         if (!activeHover) {
-            setFrame(1);
-            return;
+            const handle = setTimeout(() => setFrame(1), 0);
+            return () => clearTimeout(handle);
         }
 
         const interval = setInterval(() => {
