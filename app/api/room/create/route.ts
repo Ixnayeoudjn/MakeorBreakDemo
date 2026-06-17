@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { pusherServer } from "@/lib/pusher/server";
 
 export async function POST(request: Request) {
   try {
@@ -56,6 +57,17 @@ export async function POST(request: Request) {
 
       return { room, gameState };
     });
+
+    // Broadcast room initialization via Pusher
+    try {
+      await pusherServer.trigger(`room-${code}`, "room-created", {
+        roomId: result.room.id,
+        code,
+        status: "lobby",
+      });
+    } catch (pusherError) {
+      console.warn("Pusher broadcast skipped or failed:", pusherError);
+    }
 
     return NextResponse.json(result);
   } catch (error) {
