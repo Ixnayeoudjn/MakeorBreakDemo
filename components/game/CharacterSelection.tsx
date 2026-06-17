@@ -3,6 +3,8 @@
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useState, Suspense } from "react";
 import Registry from "../ui/Registry";
+import { AnimatedGrid } from "../ui/AnimateGrid";
+
 
 export default function CharacterSelection() {
     const searchParams = useSearchParams();
@@ -12,32 +14,32 @@ export default function CharacterSelection() {
     const initialClass = searchParams.get("class") || null;
     const [selectedClass, setSelectedClass] = useState<string | null>(initialClass);
 
-        // update URL `class` param whenever a class is selected from the registry
-        const handleSelectClass = (classId: string) => {
-            setSelectedClass(classId);
-    
-            // Update the URL query param without causing a client navigation (no scroll)
-            if (typeof window !== "undefined") {
-                try {
-                    const params = new URLSearchParams(window.location.search);
-                    params.set("class", classId);
-                    const newUrl = `${pathname}?${params.toString()}`;
-                    window.history.replaceState({}, "", newUrl);
-                    return;
-                } catch {
-                    router.replace(`${pathname}?code=${code}&class=${classId}`);
-                }
-            }
-    
-            // Last-resort fallback for environments without window
+    // update URL `class` param whenever a class is selected from the registry
+    const handleSelectClass = (classId: string) => {
+        setSelectedClass(classId);
+
+        // Update the URL query param without causing a client navigation (no scroll)
+        if (typeof window !== "undefined") {
             try {
-                const params = new URLSearchParams(Array.from(searchParams.entries()));
+                const params = new URLSearchParams(window.location.search);
                 params.set("class", classId);
-                router.replace(`${pathname}?${params.toString()}`);
+                const newUrl = `${pathname}?${params.toString()}`;
+                window.history.replaceState({}, "", newUrl);
+                return;
             } catch {
                 router.replace(`${pathname}?code=${code}&class=${classId}`);
             }
-        };
+        }
+
+        // Last-resort fallback for environments without window
+        try {
+            const params = new URLSearchParams(Array.from(searchParams.entries()));
+            params.set("class", classId);
+            router.replace(`${pathname}?${params.toString()}`);
+        } catch {
+            router.replace(`${pathname}?code=${code}&class=${classId}`);
+        }
+    };
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -95,7 +97,8 @@ export default function CharacterSelection() {
     };
 
     return (
-        <main className="min-h-screen bg-bg-darkest text-[#f8f8fa] p-8">
+        <main className="min-h-screen bg-[#0c0c0e] text-[#f8f8fa] p-8">
+            <AnimatedGrid />
             <div className="relative z-20">
                 {/* Header Section */}
                 <section className="mb-12 border-l-4 border-brand-neon pl-8">

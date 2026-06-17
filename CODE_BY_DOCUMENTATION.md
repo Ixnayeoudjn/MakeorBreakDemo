@@ -58,6 +58,11 @@
 
 ## June 17, 2026
 
+### Animated UI Background Component Extraction (by Ixnayeoudjn)
+- Extracted the locally-defined `AnimatedGrid` function from `components/home/HomeClient.tsx` into a reusable UI component at `components/ui/AnimateGrid.tsx`
+- The component renders a retro-futurism scanline grid background with a moving scanline, CRT vignette, and scanline texture overlay
+- Updated imports in `RoomClient.tsx`, `SetupClient.tsx`, and `CharacterSelection.tsx` to use the shared `AnimatedGrid` component
+
 ### Character Selection Refactoring & Sprite Integration (by Marzella Capin)
 - Renamed the confusingly named `CharacterRegistry.tsx` component to `CharacterSelection.tsx` and updated references under the `/select` route.
 - Created a shared, reusable `AnimatedSprite` component that handles cycling character PNG frames (`WebDev`, `PM`, `QA` frames 1-4) on card hover.
