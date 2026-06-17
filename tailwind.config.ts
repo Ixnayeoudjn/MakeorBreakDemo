@@ -28,6 +28,13 @@ const config: Config = {
         },
         workspace: "#1C1B18",
         terminal: "#2C2B27",
+        "brand-neon": "#5DCAA5",
+        "brand-green": "#5DCAA5",
+        "panel-dark": "#121220",
+        "bg-darkest": "#0C0D1B",
+        "accent-blue": "#7B9CFF",
+        "danger-red": "#FF4D4D",
+        "warning-amber": "#FFB347",
       },
       fontFamily: {
         sans: ["var(--font-outfit)", "sans-serif"],

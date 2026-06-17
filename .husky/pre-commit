@@ -1,1 +1,1 @@
-node scripts/validate-branch-name.js && node scripts/check-staged-files.js && pnpm exec tsc --noEmit
+node scripts/validate-branch-name.js && node scripts/check-staged-files.js && pnpm lint && pnpm exec tsc --noEmit
