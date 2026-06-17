@@ -35,6 +35,32 @@ export async function POST(request: Request) {
       );
     }
 
+    // Fetch existing players to check room capacity and duplicate roles
+    const existingPlayers = await prisma.player.findMany({
+      where: { roomId: room.id },
+    });
+
+    // Enforce room capacity limits
+    const isSolo = room.theme === "Solo Mode";
+    const maxPlayers = isSolo ? 1 : 3;
+    if (existingPlayers.length >= maxPlayers) {
+      return NextResponse.json(
+        { error: isSolo ? "Solo session is private and does not accept external connections." : "Room is full (maximum 3 players)." },
+        { status: 400 }
+      );
+    }
+
+    // Prevent duplicate class selection (skip for unassigned placeholder)
+    if (classId !== "unassigned") {
+      const isDuplicateClass = existingPlayers.some((p) => p.classId === classId);
+      if (isDuplicateClass) {
+        return NextResponse.json(
+          { error: "Class already selected by another player in this lobby." },
+          { status: 400 }
+        );
+      }
+    }
+
     // Add player to the room
     const player = await prisma.player.create({
       data: {

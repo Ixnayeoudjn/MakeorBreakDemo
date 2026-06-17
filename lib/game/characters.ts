@@ -94,7 +94,7 @@ export const classes = [
         name: "Operations Intern",
         core: "Enforcers",
         desc: "Hardware stabilization. Hardens system defenses and prevents \"RUNTIME_EXCEPTIONS\" from wiping the squad.",
-        playable: true,
+        playable: false,
         element: "Stability",
         icon: "gauge",
         image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBleH_kvLJQ8Qgu_-wBhjGQW4GfpTLZo8JeJJvg5ksXkzNqk4b-A0drf5hagEW-cX6Wu26ieQQzPTbm86V9C7Gfl93UYgr3ejhNB1r3YgSgll_h3jTtQPB-x_C4FTZeUpJxmWtRIdLY6550T_VClczeejzXfCovhevlowM-jg2PeYt3K5OgCsCxu0HYGjYO_zuSIk3bm8mfFmOJVqzoT0Pm7jhQFm6qgjcdHRwxCw4BwQOzMaG_ZIJsMbjeD-aN0HxE0XYh7NonhZk",

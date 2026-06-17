@@ -10,17 +10,17 @@ export function resolveTurn(
   success: boolean
 ): { gameState: GameState; player: Player } {
   const nextProgress = success
-    ? Math.min(currentState.sprint_progress + SPRINT_PER_TICKET, 100)
-    : currentState.sprint_progress;
+    ? Math.min(currentState.sprintProgress + SPRINT_PER_TICKET, 100)
+    : currentState.sprintProgress;
 
   const bossDamage = success ? 10 : 0;
-  const nextBossHp = Math.max(currentState.boss_hp - bossDamage, 0);
+  const nextBossHp = Math.max(currentState.bossHp - bossDamage, 0);
 
   const updatedGameState: GameState = {
     ...currentState,
-    sprint_progress: nextProgress,
-    boss_hp: nextBossHp,
-    updated_at: new Date().toISOString(),
+    sprintProgress: nextProgress,
+    bossHp: nextBossHp,
+    updatedAt: new Date().toISOString(),
   };
 
   const updatedPlayer: Player = {
