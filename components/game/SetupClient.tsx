@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { classes } from "@/lib/game/characters";
+import { AnimatedGrid } from "../ui/AnimateGrid";
 
 interface SetupClientProps {
   code: string;
@@ -53,6 +54,7 @@ export default function SetupClient({ code, classId }: SetupClientProps) {
 
   return (
     <main className="grow flex flex-col md:flex-row bg-[#0c0c0e] relative overflow-hidden min-h-screen">
+      <AnimatedGrid />
       {/* Main Content Canvas */}
       <div className="grow p-8 md:p-12 flex flex-col gap-8">
         {/* Breadcrumbs / Session Info */}

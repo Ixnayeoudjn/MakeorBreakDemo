@@ -2,55 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
-
-function AnimatedGrid() {
-  return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {/* Grid */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: `linear-gradient(rgba(91,255,181,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(91,255,181,0.035) 1px, transparent 1px)`,
-          backgroundSize: "48px 48px",
-        }}
-      />
-      {/* Moving scanline */}
-      <motion.div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          height: 2,
-          background:
-            "linear-gradient(90deg, transparent 0%, rgba(91,255,181,0.12) 30%, rgba(91,255,181,0.25) 50%, rgba(91,255,181,0.12) 70%, transparent 100%)",
-        }}
-        animate={{ top: ["-2%", "102%"] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-      />
-      {/* CRT vignette */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,0.75) 100%)",
-        }}
-      />
-      {/* Scanline texture */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px)",
-          opacity: 0.6,
-        }}
-      />
-    </div>
-  );
-}
+import { AnimatedGrid } from "../ui/AnimateGrid";
 
 export default function RoomClient() {
   const router = useRouter();
@@ -98,9 +50,8 @@ export default function RoomClient() {
               style={{
                 background: tab === t ? "#5BFFB5" : "transparent",
                 color: tab === t ? "#0D0D14" : "#5A5A6A",
-                border: `1px solid ${
-                  tab === t ? "#5BFFB5" : "rgba(91,255,181,0.15)"
-                }`,
+                border: `1px solid ${tab === t ? "#5BFFB5" : "rgba(91,255,181,0.15)"
+                  }`,
                 cursor: "pointer",
               }}
             >
