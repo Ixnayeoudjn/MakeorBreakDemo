@@ -131,6 +131,8 @@ This document outlines the directory structure, configuration files, and compone
 
 - **components/character/Sprite.tsx** (`/components/character/Sprite.tsx`)
   An animated pixel art renderer that plays class spritesheets matching character states.
+- **components/character/AnimatedSprite.tsx** (`/components/character/AnimatedSprite.tsx`)
+  An animated frame-cycling renderer that loops through character PNG frames (WebDev, PM, QA) on hover.
 - **components/character/ClassCard.tsx** (`/components/character/ClassCard.tsx`)
   A modular card component displaying core elements, description, and status of character roles.
 

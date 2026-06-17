@@ -115,7 +115,7 @@ supabase/
 
 Authentication is handled via anonymous session tokens generated on room join. There are no persistent user accounts or passwords required to play.
 
-- **Guest Sessions**: Created in `/app/(auth)/join/page.tsx` when a player enters their display name, or updated in the Game Lobby (`/app/lobby/page.tsx`) and stored in client-side `localStorage` under `display_name`.
+- **Guest Sessions**: Created in `/app/(auth)/join/page.tsx` when a player enters their display name, or updated in the Lobby Context (`/app/lobby/LobbyContext.tsx`) and stored in client-side `localStorage` under `display_name`.
 - **Headers**: The Supabase browser client (`lib/supabase/client.ts`) is configured to append these anonymous custom headers to requests.
 
 ---
@@ -228,6 +228,6 @@ The PostgreSQL database maintains the persistent state of sessions, player statu
 - `players`: id, displayName, roomId, classId, hp, ap, isReady, isActive
 - `game_state` / `matches`: id, roomId, gaugeProgress, bossHp, turnIndex, status
 - `cache_drops` / `event_log`: Tracks real-time database actions and logs of the session.
-- **Client Live Feed**: Client-side terminal log items are managed in-memory on the lobby page (`/app/lobby/page.tsx`) to display real-time navigation and settings events, resetting on page reload.
+- **Client Live Feed**: Client-side terminal log items are managed in-memory in the Lobby Context (`/app/lobby/LobbyContext.tsx`) to display real-time navigation and settings events, resetting on page reload.
 
 ---

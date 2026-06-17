@@ -1,6 +1,7 @@
 import { classes } from "@/lib/game/characters";
 import { useState } from "react";
 import Image from "next/image";
+import AnimatedSprite from "@/components/character/AnimatedSprite";
 
 interface RegistryProps {
     onSelectClass: (className: string) => void;
@@ -9,6 +10,7 @@ interface RegistryProps {
 
 export default function Registry({ onSelectClass, selectedClass }: RegistryProps) {
     const [processingClass, setProcessingClass] = useState<string | null>(null);
+    const [hoveredClassId, setHoveredClassId] = useState<string | null>(null);
 
     const handleSelect = (classId: string, className: string, playable: boolean) => {
         if (!playable) return;
@@ -43,6 +45,8 @@ export default function Registry({ onSelectClass, selectedClass }: RegistryProps
                         <div
                             key={cls.id}
                             data-id={cls.id}
+                            onMouseEnter={() => setHoveredClassId(cls.id)}
+                            onMouseLeave={() => setHoveredClassId(null)}
                             className={`group relative flex flex-col overflow-hidden transition-all duration-300 ${cls.playable ? "" : "cursor-not-allowed"
                                 } ${selectedClass === cls.id
                                     ? `border-2 ${accent.text.replace("text-", "border-")} shadow-[0_0_20px_rgba(49,225,154,0.2)]`
@@ -86,19 +90,23 @@ export default function Registry({ onSelectClass, selectedClass }: RegistryProps
 
                             {/* Image Area */}
                             <div className="h-48 bg-[#1e1e24] relative overflow-hidden">
-                                <Image
-                                    src={cls.image}
-                                    alt={cls.name}
-                                    fill
-                                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                    className={`object-cover transition-all duration-500 ${cls.playable ? "group-hover:opacity-100" : "opacity-60"
-                                        } ${cls.taken
-                                            ? "grayscale blur-sm"
-                                            : !cls.playable
-                                                ? "grayscale"
-                                                : "mix-blend-luminosity group-hover:mix-blend-normal"
-                                        }`}
-                                />
+                                {["webdev", "pm", "qa"].includes(cls.id) ? (
+                                    <AnimatedSprite classId={cls.id} alt={cls.name} isHovered={hoveredClassId === cls.id} />
+                                ) : (
+                                    <Image
+                                        src={cls.image}
+                                        alt={cls.name}
+                                        fill
+                                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                                        className={`object-cover transition-all duration-500 ${cls.playable ? "group-hover:opacity-100" : "opacity-60"
+                                            } ${cls.taken
+                                                ? "grayscale blur-sm"
+                                                : !cls.playable
+                                                    ? "grayscale"
+                                                    : "mix-blend-luminosity group-hover:mix-blend-normal"
+                                            }`}
+                                    />
+                                )}
                                 <div className="absolute inset-0 bg-linear-to-t from-[#16161a] to-transparent"></div>
                             </div>
 

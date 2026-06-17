@@ -111,7 +111,13 @@ app/
 ├── page.tsx                            # Landing page: intro, game rules, and lobby redirect
 ├── (auth)/
 │   └── join/page.tsx                   # Guest registration page: name and session generator
-├── lobby/page.tsx                      # Game Lobby: Host new code or Join existing room
+├── lobby/
+│   ├── LobbyContext.tsx                # Shared lobby context for display name, logs, scanlines
+│   ├── layout.tsx                      # Shared lobby layout: header, sidebar, terminal log panel
+│   ├── page.tsx                        # Game Lobby: session setup and matchmaking initialization
+│   ├── registry/page.tsx               # Character Registry tab: disciplines catalog
+│   ├── cards/page.tsx                  # Card Registry tab: action decks
+│   └── rules/page.tsx                  # Field Manual tab: game rules and guide
 ├── select/page.tsx                     # Character selection: choose Class role
 ├── game/
 │   ├── page.tsx                        # Game Dashboard: Sprint Progress and Team Roster
@@ -124,6 +130,7 @@ app/
 components/
 ├── character/
 │   ├── Sprite.tsx                      # Animated class pixel art spritesheet renderer
+│   ├── AnimatedSprite.tsx              # Animated frame-cycling renderer looping through PNG frames on hover
 │   └── ClassCard.tsx                   # Grid cards describing character stats
 ├── game/
 │   ├── SprintGauge.tsx                 # Velocity track meter for deployment
@@ -189,15 +196,16 @@ The primary gameplay loop and lobby views share a retro dark workspace terminal 
 
 ## 5. Modules & Pages
 
-### 5.1 Landing & Lobby (`/` & `/lobby`)
+### 5.1 Landing & Lobby Dashboard (`/` & `/lobby/*`)
 - **Purpose**: Directs new players into the application, configures guest display names, and orchestrates room matching.
 - **Features**: 
   - **Splash Landing Page**: Visual landing screen built with a cyberpunk retro-futuristic terminal theme. Includes an animated grid, moving scanlines, a CRT screen vignette, a glitching title animation (`useGlitchText`), an intercepted boss transmission banner, and high-readability tagline and specification badges.
-  - **How to Play Modal**: An immersive cyber-terminal manual detailing core mechanics, victory conditions, turn flow, roles, and bugs with theme-aligned SVG icons, stable height layouts, and automated tab state resetting.
-  - **Lobby Coordinator**: Core lobby setup interface featuring player profile identification and matchmaking controls. Displays an operator configuration workspace with tabbed navigation, connection status parameters ("Match Readiness"), and automated operator tips ("Next Action Required").
-  - **Journey Stepper**: Onboarding sequence indicator styled as a vertical timeline with dynamic filled and outlined neon connector states.
-  - **Live Terminal Activity Feed**: Consolidates and logs user session interactions in real-time (navigation changes, chapter views, setting toggles, and identity profile changes) with automatic scroll-to-bottom anchoring isolated to the scroll container's bounds.
-  - **Card Registry**: Tabbed interface showcasing the 6 specific action/support cards (e.g., Arc Flash Injection, Scope Wall, Freeze Frame) per playable intern role (Web Dev, PM, QA). Displays type category, AP cost, effect details, and flavor text.
+  - **Lobby Architecture**: Built using a shared Next.js Layout ([layout.tsx](file:///Users/marzellasaur/MakeOrBreak-v1/app/lobby/layout.tsx)) and a shared State Provider ([LobbyContext.tsx](file:///Users/marzellasaur/MakeOrBreak-v1/app/lobby/LobbyContext.tsx)) to orchestrate sub-page transitions under `/lobby`.
+  - **Lobby Coordinator (`/lobby`)**: Main lobby setup interface featuring player profile identification and matchmaking controls. Displays connection status parameters ("Match Readiness") and automated operator tips ("Next Action Required") with a Journey Stepper timeline.
+  - **Live Terminal Activity Feed**: Consolidates and logs user session interactions in real-time (navigation changes, chapter views, setting toggles, and identity profile changes) with automatic scroll-to-bottom anchoring.
+  - **Character Registry (`/lobby/registry`)**: Encyclopedia displaying playable and locked intern roles, stats, and elements.
+  - **Card Registry (`/lobby/cards`)**: Showcase displaying the 6 specific action/support cards (e.g., Arc Flash Injection, Scope Wall, Freeze Frame) per playable intern role (Web Dev, PM, QA).
+  - **Field Manual (`/lobby/rules`)**: Multi-tab manual detailing core mechanics, victory conditions, turn flow, roles, and bugs.
 
 ### 5.2 Character Selection (`/select`)
 - **Purpose**: Let teammates lock in their roles before starting the game.
