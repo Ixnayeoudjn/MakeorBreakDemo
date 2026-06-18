@@ -1,5 +1,28 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { CLASS_CARDS, Card } from "@/lib/game/cards";
+import { Player } from "@/lib/game/types";
+import { Player as PrismaPlayer } from "@prisma/client";
+
+function mapDbPlayerToPlayer(p: PrismaPlayer): Player {
+  const cardIds = p.cards ? p.cards.split(",").filter(Boolean) : [];
+  const cards = cardIds.map((id: string) => CLASS_CARDS.find((c) => c.id === id)).filter(Boolean) as Card[];
+  return {
+    id: p.id,
+    roomId: p.roomId,
+    sessionToken: p.sessionToken,
+    displayName: p.displayName,
+    avatarColor: p.avatarColor,
+    classId: p.classId,
+    hp: p.hp,
+    ap: p.ap,
+    cardsRemaining: p.cardsRemaining,
+    cards,
+    isCrashed: p.isCrashed,
+    isHost: p.isHost,
+    joinedAt: p.joinedAt instanceof Date ? p.joinedAt.toISOString() : p.joinedAt,
+  };
+}
 
 export async function GET(
   request: Request,
@@ -34,7 +57,12 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(room);
+    const mappedPlayers = room.players.map(mapDbPlayerToPlayer);
+
+    return NextResponse.json({
+      ...room,
+      players: mappedPlayers,
+    });
   } catch (error) {
     console.error("Error fetching room details:", error);
     return NextResponse.json(

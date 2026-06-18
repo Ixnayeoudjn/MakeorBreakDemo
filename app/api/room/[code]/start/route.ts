@@ -3,6 +3,30 @@ import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher/server";
 import { GLOBAL_MATCH_DURATION_MS } from "@/lib/game/constants";
 import { getRandomPuzzle } from "@/lib/game/puzzles";
+import { dealCardHand } from "@/lib/game/engine";
+import { CLASS_CARDS, Card } from "@/lib/game/cards";
+import { Player } from "@/lib/game/types";
+import { Player as PrismaPlayer } from "@prisma/client";
+
+function mapDbPlayerToPlayer(p: PrismaPlayer): Player {
+  const cardIds = p.cards ? p.cards.split(",").filter(Boolean) : [];
+  const cards = cardIds.map((id: string) => CLASS_CARDS.find((c) => c.id === id)).filter(Boolean) as Card[];
+  return {
+    id: p.id,
+    roomId: p.roomId,
+    sessionToken: p.sessionToken,
+    displayName: p.displayName,
+    avatarColor: p.avatarColor,
+    classId: p.classId,
+    hp: p.hp,
+    ap: p.ap,
+    cardsRemaining: p.cardsRemaining,
+    cards,
+    isCrashed: p.isCrashed,
+    isHost: p.isHost,
+    joinedAt: p.joinedAt instanceof Date ? p.joinedAt.toISOString() : p.joinedAt,
+  };
+}
 
 export async function POST(
   request: Request,
@@ -44,6 +68,28 @@ export async function POST(
 
     const firstPlayer = players[0];
     const globalTimerEndsAt = new Date(Date.now() + GLOBAL_MATCH_DURATION_MS);
+
+    // Deal initial cards to each player and save to database
+    const dealPromises = players.map((p) => {
+      const initialHand = dealCardHand(p.classId);
+      const cardIds = initialHand.map((c) => c.id).join(",");
+      return prisma.player.update({
+        where: { id: p.id },
+        data: {
+          cards: cardIds,
+          cardsRemaining: initialHand.length,
+        },
+      });
+    });
+    await Promise.all(dealPromises);
+
+    // Fetch updated players
+    const updatedPlayers = await prisma.player.findMany({
+      where: { roomId: room.id },
+      orderBy: { joinedAt: "asc" },
+    });
+
+    const mappedPlayers = updatedPlayers.map(mapDbPlayerToPlayer);
 
     // Update room status to 'active'
     await prisma.room.update({
@@ -106,7 +152,7 @@ export async function POST(
     try {
       await pusherServer.trigger(`room-${uppercaseCode}`, "match-started", {
         gameState,
-        players,
+        players: mappedPlayers,
         activePlayerId: firstPlayer.id,
       });
     } catch (pusherError) {
@@ -116,7 +162,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       gameState,
-      players,
+      players: mappedPlayers,
       activePlayerId: firstPlayer.id,
     });
   } catch (error) {

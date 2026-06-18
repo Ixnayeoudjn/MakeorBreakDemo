@@ -1,8 +1,29 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher/server";
-import { CLASS_CARDS } from "@/lib/game/cards";
+import { CLASS_CARDS, Card } from "@/lib/game/cards";
 import { Player } from "@/lib/game/types";
+import { Player as PrismaPlayer } from "@prisma/client";
+
+function mapDbPlayerToPlayer(p: PrismaPlayer): Player {
+  const cardIds = p.cards ? p.cards.split(",").filter(Boolean) : [];
+  const cards = cardIds.map((id: string) => CLASS_CARDS.find((c) => c.id === id)).filter(Boolean) as Card[];
+  return {
+    id: p.id,
+    roomId: p.roomId,
+    sessionToken: p.sessionToken,
+    displayName: p.displayName,
+    avatarColor: p.avatarColor,
+    classId: p.classId,
+    hp: p.hp,
+    ap: p.ap,
+    cardsRemaining: p.cardsRemaining,
+    cards,
+    isCrashed: p.isCrashed,
+    isHost: p.isHost,
+    joinedAt: p.joinedAt instanceof Date ? p.joinedAt.toISOString() : p.joinedAt,
+  };
+}
 
 // AP and HP effects per card — maps cardId → effect descriptor
 const CARD_EFFECTS: Record<
@@ -87,12 +108,15 @@ export async function POST(
       return NextResponse.json({ error: "Player not found" }, { status: 404 });
     }
 
-    const effect = CARD_EFFECTS[cardId];
+    let effect = CARD_EFFECTS[cardId];
     if (!effect) {
-      return NextResponse.json(
-        { error: "Card has no server-side effect registered" },
-        { status: 400 }
-      );
+      // Default fallback for self-only cards
+      effect = {
+        targetType: "self",
+        apCostOnCaster: card.cost,
+        hpRestoreOnTarget: 0,
+        apRestoreOnTarget: 0,
+      };
     }
 
     // Validate AP
@@ -106,11 +130,18 @@ export async function POST(
     // Apply effects
     const updates: Promise<unknown>[] = [];
 
-    // Deduct AP from caster
+    // Deduct AP and remove card from caster's hand in DB
+    const casterCardIds = caster.cards ? caster.cards.split(",").filter(Boolean) : [];
+    const nextCasterCardIds = casterCardIds.filter((id) => id !== cardId);
+
     updates.push(
       prisma.player.update({
         where: { id: playerId },
-        data: { ap: Math.max(0, caster.ap - effect.apCostOnCaster) },
+        data: {
+          ap: Math.max(0, caster.ap - effect.apCostOnCaster),
+          cards: nextCasterCardIds.join(","),
+          cardsRemaining: nextCasterCardIds.length,
+        },
       })
     );
 
@@ -159,20 +190,7 @@ export async function POST(
       orderBy: { joinedAt: "asc" },
     });
 
-    const mappedPlayers: Player[] = updatedPlayers.map((p) => ({
-      id: p.id,
-      roomId: p.roomId,
-      sessionToken: p.sessionToken,
-      displayName: p.displayName,
-      avatarColor: p.avatarColor,
-      classId: p.classId,
-      hp: p.hp,
-      ap: p.ap,
-      cardsRemaining: p.cardsRemaining,
-      isCrashed: p.isCrashed,
-      isHost: p.isHost,
-      joinedAt: p.joinedAt.toISOString(),
-    }));
+    const mappedPlayers = updatedPlayers.map(mapDbPlayerToPlayer);
 
     // Broadcast updated player states
     try {

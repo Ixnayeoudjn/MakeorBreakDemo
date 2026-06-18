@@ -11,8 +11,6 @@ import { getPuzzleById } from "@/lib/game/puzzles";
 import type { Puzzle } from "@/lib/game/puzzles/types";
 import { useGameStore } from "@/store/gameStore";
 import { useGameState } from "@/hooks/useGameState";
-import { CROSS_PLAYER_CARD_IDS } from "@/lib/game/constants";
-
 import { BossBar } from "./BossBar";
 
 interface GameClientProps {
@@ -230,10 +228,8 @@ export default function GameClient({ code, classId }: GameClientProps) {
 
   const handlePlayCard = useCallback(
     async (playerId: string, cardId: string, targetPlayerId?: string) => {
-      const isCrossPlayer = CROSS_PLAYER_CARD_IDS.includes(cardId);
-
-      if (isCrossPlayer) {
-        // Cross-player card → server route
+      if (isMultiplayer) {
+        // Multiplayer -> always route through server to synchronize
         try {
           await fetch(`/api/room/${code}/play-card`, {
             method: "POST",
@@ -244,11 +240,11 @@ export default function GameClient({ code, classId }: GameClientProps) {
           console.error("play-card failed:", err);
         }
       } else {
-        // Self-only card → local store mutation for instant feedback
+        // Solo/offline fallback -> local store mutation
         useGameStore.getState().playCard(playerId, cardId);
       }
     },
-    [code]
+    [code, isMultiplayer]
   );
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -284,7 +280,8 @@ export default function GameClient({ code, classId }: GameClientProps) {
           ap={mainPlayer.ap}
           cards={mainPlayer.cards || []}
           isActive={isMyTurn}
-          onPlayCard={(cardId) => handlePlayCard(mainPlayer.id, cardId)}
+          teammates={teammates}
+          onPlayCard={(cardId, targetPlayerId) => handlePlayCard(mainPlayer.id, cardId, targetPlayerId)}
         />
 
         {/* Center Panel: Puzzle */}

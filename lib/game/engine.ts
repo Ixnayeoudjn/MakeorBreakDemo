@@ -33,8 +33,8 @@ export function resolveTurn(
   activePlayerId: string,
   success: boolean
 ): { gameState: GameState; players: Player[] } {
-  const currentZone = getZone(currentState.sprintProgress);
-  const rule = ZONE_RULES[currentZone];
+  const prevZone = getZone(currentState.sprintProgress);
+  const rule = ZONE_RULES[prevZone];
   const playerCount = players.length;
 
   let nextProgress = currentState.sprintProgress;
@@ -43,14 +43,17 @@ export function resolveTurn(
   if (success) {
     nextProgress = Math.min(currentState.sprintProgress + rule.gain, 100);
     // Boss damage on success
-    const bossDamage = currentZone === "finalboss" ? 20 : currentZone === "subboss" ? 15 : 10;
+    const bossDamage = prevZone === "finalboss" ? 20 : prevZone === "subboss" ? 15 : 10;
     nextBossHp = Math.max(currentState.bossHp - bossDamage, 0);
   } else {
     // Apply sprint progress miss penalty
     nextProgress = Math.max(currentState.sprintProgress - rule.missPenalty, 0);
   }
 
-  // Calculate HP updates for players
+  const nextZone = getZone(nextProgress);
+  const didAdvanceZone = nextProgress > currentState.sprintProgress && prevZone !== nextZone;
+
+  // Calculate HP/card/AP updates for players
   const updatedPlayers = players.map((p) => {
     let nextHp = p.hp;
     const isActive = p.id === activePlayerId;
@@ -68,10 +71,19 @@ export function resolveTurn(
     // Refresh AP for next puzzle (max 3)
     const nextAp = Math.min(p.ap + 1, 3);
 
+    // Deal cards if we advanced to a new zone
+    let nextCards = p.cards ? [...p.cards] : [];
+    if (didAdvanceZone) {
+      const drawn = dealCardHand(p.classId);
+      nextCards = [...nextCards, ...drawn];
+    }
+
     return {
       ...p,
       hp: nextHp,
       ap: nextAp,
+      cards: nextCards,
+      cardsRemaining: nextCards.length,
       isCrashed: nextHp <= 0,
     };
   });

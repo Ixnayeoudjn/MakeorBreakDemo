@@ -5,6 +5,8 @@ import AnimatedSprite from "@/components/character/AnimatedSprite";
 import { CHARACTER_CLASSES, ClassId } from "@/lib/game/characters";
 import { Card } from "@/lib/game/cards";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CROSS_PLAYER_CARD_IDS } from "@/lib/game/constants";
+import { Player } from "@/lib/game/types";
 
 interface PlayerPanelProps {
   classId: ClassId;
@@ -13,8 +15,10 @@ interface PlayerPanelProps {
   ap: number;
   cards: Card[];
   isActive: boolean;
-  onPlayCard: (cardId: string) => void;
+  teammates?: Player[];
+  onPlayCard: (cardId: string, targetPlayerId?: string) => void;
 }
+
 
 export default function PlayerPanel({
   classId,
@@ -23,6 +27,7 @@ export default function PlayerPanel({
   ap,
   cards,
   isActive,
+  teammates = [],
   onPlayCard,
 }: PlayerPanelProps) {
   const characterDef = CHARACTER_CLASSES[classId] || CHARACTER_CLASSES["webdev"];
@@ -46,10 +51,10 @@ export default function PlayerPanel({
 
   const clampedCardIndex = Math.min(cardIndex, Math.max(0, cards.length - 1));
 
-  const handlePlayCard = (cardId: string) => {
+  const handlePlayCard = (cardId: string, targetPlayerId?: string) => {
     setGlowAnim(true);
     setTimeout(() => setGlowAnim(false), 500);
-    onPlayCard(cardId);
+    onPlayCard(cardId, targetPlayerId);
   };
 
   const prevCard = () => {
@@ -149,13 +154,37 @@ export default function PlayerPanel({
                     {currentCard.effect}
                   </p>
 
-                  <button
-                    disabled={ap < currentCard.cost}
-                    onClick={() => handlePlayCard(currentCard.id)}
-                    className="w-full text-center py-1.5 font-mono text-[9px] uppercase tracking-wider font-bold border border-zinc-800 bg-zinc-900/60 hover:bg-cyan-primary hover:text-workspace hover:border-cyan-primary disabled:opacity-30 disabled:hover:bg-zinc-900/60 disabled:hover:text-amber-primary disabled:hover:border-zinc-800 transition-colors"
-                  >
-                    Commit Action
-                  </button>
+                  {CROSS_PLAYER_CARD_IDS.includes(currentCard.id) ? (
+                    teammates && teammates.length > 0 ? (
+                      <div className="space-y-1 w-full">
+                        {teammates.map((mate) => (
+                          <button
+                            key={mate.id}
+                            disabled={ap < currentCard.cost || mate.isCrashed}
+                            onClick={() => handlePlayCard(currentCard.id, mate.id)}
+                            className="w-full text-center py-1 font-mono text-[8px] uppercase tracking-wider font-bold border border-zinc-800 bg-zinc-900/60 hover:bg-cyan-primary hover:text-workspace hover:border-cyan-primary disabled:opacity-30 disabled:hover:bg-zinc-900/60 transition-colors"
+                          >
+                            Target: {mate.displayName}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <button
+                        disabled={true}
+                        className="w-full text-center py-1.5 font-mono text-[9px] uppercase tracking-wider font-bold border border-zinc-800 bg-zinc-900/60 opacity-30 cursor-not-allowed"
+                      >
+                        No Target Teammates
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      disabled={ap < currentCard.cost}
+                      onClick={() => handlePlayCard(currentCard.id)}
+                      className="w-full text-center py-1.5 font-mono text-[9px] uppercase tracking-wider font-bold border border-zinc-800 bg-zinc-900/60 hover:bg-cyan-primary hover:text-workspace hover:border-cyan-primary disabled:opacity-30 disabled:hover:bg-zinc-900/60 disabled:hover:text-amber-primary disabled:hover:border-zinc-800 transition-colors"
+                    >
+                      Commit Action
+                    </button>
+                  )}
                 </div>
               )}
 

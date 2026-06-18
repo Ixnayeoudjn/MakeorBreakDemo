@@ -3,7 +3,29 @@ import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher/server";
 import { resolveTurn } from "@/lib/game/engine";
 import { GameState, Player } from "@/lib/game/types";
-import { CLASS_CARDS } from "@/lib/game/cards";
+import { CLASS_CARDS, Card } from "@/lib/game/cards";
+import { Player as PrismaPlayer } from "@prisma/client";
+
+function mapDbPlayerToPlayer(p: PrismaPlayer): Player {
+  const cardIds = p.cards ? p.cards.split(",").filter(Boolean) : [];
+  const cards = cardIds.map((id: string) => CLASS_CARDS.find((c) => c.id === id)).filter(Boolean) as Card[];
+  return {
+    id: p.id,
+    roomId: p.roomId,
+    sessionToken: p.sessionToken,
+    displayName: p.displayName,
+    avatarColor: p.avatarColor,
+    classId: p.classId,
+    hp: p.hp,
+    ap: p.ap,
+    cardsRemaining: p.cardsRemaining,
+    cards,
+    isCrashed: p.isCrashed,
+    isHost: p.isHost,
+    joinedAt: p.joinedAt instanceof Date ? p.joinedAt.toISOString() : p.joinedAt,
+  };
+}
+
 
 export async function POST(
   request: Request,
@@ -48,21 +70,7 @@ export async function POST(
     }
 
     // Map Prisma records to game types
-    const players: Player[] = room.players.map((p) => ({
-      id: p.id,
-      roomId: p.roomId,
-      sessionToken: p.sessionToken,
-      displayName: p.displayName,
-      avatarColor: p.avatarColor,
-      classId: p.classId,
-      hp: p.hp,
-      ap: p.ap,
-      cardsRemaining: p.cardsRemaining,
-      cards: CLASS_CARDS.filter((c) => c.classId === p.classId),
-      isCrashed: p.isCrashed,
-      isHost: p.isHost,
-      joinedAt: p.joinedAt.toISOString(),
-    }));
+    const players: Player[] = room.players.map(mapDbPlayerToPlayer);
 
     const gameState: GameState = {
       id: rawGameState.id,
@@ -114,7 +122,7 @@ export async function POST(
       },
     });
 
-    // --- Persist all player HP/AP updates ---
+    // --- Persist all player HP/AP/Cards updates ---
     await Promise.all(
       nextPlayers.map((p) =>
         prisma.player.update({
@@ -123,6 +131,8 @@ export async function POST(
             hp: p.hp,
             ap: p.ap,
             isCrashed: p.isCrashed,
+            cards: p.cards ? p.cards.map((c) => c.id).join(",") : "",
+            cardsRemaining: p.cards ? p.cards.length : 0,
           },
         })
       )
