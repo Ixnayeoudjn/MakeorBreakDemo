@@ -32,6 +32,7 @@ export interface GameState {
   turnPhase: "draw" | "bug_spawn" | "active_puzzle" | "reaction" | "resolution" | string;
   bossActive: boolean;
   bossHp: number;
+  activeEffects?: string;
   globalTimerEndsAt: string | null;
   ticketTimerEndsAt: string | null;
   createdAt: string;

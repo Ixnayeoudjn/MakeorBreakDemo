@@ -5,8 +5,41 @@ import { CLASS_CARDS, Card } from "@/lib/game/cards";
 import { Player } from "@/lib/game/types";
 import { Player as PrismaPlayer } from "@prisma/client";
 
+interface ExtendedPlayer {
+  id: string;
+  roomId: string;
+  sessionToken: string;
+  displayName: string;
+  avatarColor: string;
+  classId: string;
+  hp: number;
+  ap: number;
+  cardsRemaining: number;
+  isCrashed: boolean;
+  isHost: boolean;
+  joinedAt: Date;
+  cards?: string;
+}
+
+interface ExtendedGameState {
+  id: string;
+  roomId: string;
+  sprintProgress: number;
+  currentTicketRole: string | null;
+  currentPuzzleId: string | null;
+  turnPhase: string;
+  bossActive: boolean;
+  bossHp: number;
+  globalTimerEndsAt: Date | null;
+  ticketTimerEndsAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  activeEffects?: string;
+}
+
 function mapDbPlayerToPlayer(p: PrismaPlayer): Player {
-  const cardIds = p.cards ? p.cards.split(",").filter(Boolean) : [];
+  const dbPlayer = p as unknown as ExtendedPlayer;
+  const cardIds = dbPlayer.cards ? dbPlayer.cards.split(",").filter(Boolean) : [];
   const cards = cardIds.map((id: string) => CLASS_CARDS.find((c) => c.id === id)).filter(Boolean) as Card[];
   return {
     id: p.id,
@@ -91,11 +124,17 @@ export async function POST(
       where: { code: uppercaseCode },
       include: {
         players: { orderBy: { joinedAt: "asc" } },
+        gameState: true,
       },
     });
 
     if (!room) {
       return NextResponse.json({ error: "Room not found" }, { status: 404 });
+    }
+
+    const gameState = room.gameState[0];
+    if (!gameState) {
+      return NextResponse.json({ error: "Game state not found" }, { status: 404 });
     }
 
     const card = CLASS_CARDS.find((c) => c.id === cardId);
@@ -131,8 +170,9 @@ export async function POST(
     const updates: Promise<unknown>[] = [];
 
     // Deduct AP and remove card from caster's hand in DB
-    const casterCardIds = caster.cards ? caster.cards.split(",").filter(Boolean) : [];
-    const nextCasterCardIds = casterCardIds.filter((id) => id !== cardId);
+    const dbCaster = caster as unknown as ExtendedPlayer;
+    const casterCardIds = dbCaster.cards ? dbCaster.cards.split(",").filter(Boolean) : [];
+    const nextCasterCardIds = casterCardIds.filter((id: string) => id !== cardId);
 
     updates.push(
       prisma.player.update({
@@ -141,9 +181,38 @@ export async function POST(
           ap: Math.max(0, caster.ap - effect.apCostOnCaster),
           cards: nextCasterCardIds.join(","),
           cardsRemaining: nextCasterCardIds.length,
-        },
+        } as unknown as ExtendedPlayer,
       })
     );
+
+    // Map card plays to active effects
+    const statusEffectsMap: Record<string, string> = {
+      "pm-card-1": "scope_wall",
+      "pm-card-2": "bedrock_stance",
+      "pm-card-3": "milestone_marker",
+      "pm-card-4": "fault_line",
+      "wd-card-1": "bug_cleared",
+      "wd-card-2": "bug_cleared",
+      "wd-card-3": `static_shield:${playerId}`,
+      "qa-card-1": "freeze_frame",
+      "qa-card-2": "boundary_breach",
+      "qa-card-5": "bug_cleared",
+    };
+
+    const addedEffect = statusEffectsMap[cardId];
+    if (addedEffect) {
+      const dbGameState = gameState as unknown as ExtendedGameState;
+      const currentEffects = dbGameState.activeEffects ? dbGameState.activeEffects.split(",").filter(Boolean) : [];
+      if (!currentEffects.includes(addedEffect)) {
+        currentEffects.push(addedEffect);
+        updates.push(
+          prisma.gameState.update({
+            where: { id: gameState.id },
+            data: { activeEffects: currentEffects.join(",") } as unknown as ExtendedGameState,
+          })
+        );
+      }
+    }
 
     // Apply effect to target if applicable
     if (targetPlayerId && (effect.hpRestoreOnTarget > 0 || effect.apRestoreOnTarget > 0)) {
@@ -192,10 +261,31 @@ export async function POST(
 
     const mappedPlayers = updatedPlayers.map(mapDbPlayerToPlayer);
 
+    // Fetch updated game state
+    const nextRawGameState = await prisma.gameState.findFirst({
+      where: { roomId: room.id },
+    });
+    const mappedGameState = nextRawGameState ? {
+      id: nextRawGameState.id,
+      roomId: nextRawGameState.roomId,
+      sprintProgress: nextRawGameState.sprintProgress,
+      currentTicketRole: nextRawGameState.currentTicketRole,
+      currentPuzzleId: nextRawGameState.currentPuzzleId,
+      turnPhase: nextRawGameState.turnPhase,
+      bossActive: nextRawGameState.bossActive,
+      bossHp: nextRawGameState.bossHp,
+      activeEffects: (nextRawGameState as unknown as ExtendedGameState).activeEffects ?? "",
+      globalTimerEndsAt: nextRawGameState.globalTimerEndsAt?.toISOString() ?? null,
+      ticketTimerEndsAt: nextRawGameState.ticketTimerEndsAt?.toISOString() ?? null,
+      createdAt: nextRawGameState.createdAt.toISOString(),
+      updatedAt: nextRawGameState.updatedAt.toISOString(),
+    } : undefined;
+
     // Broadcast updated player states
     try {
       await pusherServer.trigger(`room-${uppercaseCode}`, "game-state-updated", {
         players: mappedPlayers,
+        gameState: mappedGameState,
         newEventLog: {
           eventType: "card_played",
           payload: {
@@ -209,7 +299,7 @@ export async function POST(
       console.warn("Pusher card-played broadcast failed:", pusherError);
     }
 
-    return NextResponse.json({ success: true, players: mappedPlayers });
+    return NextResponse.json({ success: true, players: mappedPlayers, gameState: mappedGameState });
   } catch (error) {
     console.error("Error processing card play:", error);
     return NextResponse.json(

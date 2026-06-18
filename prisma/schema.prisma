@@ -51,6 +51,7 @@ model GameState {
   turnPhase          String    @default("draw") @map("turn_phase") @db.VarChar(50)
   bossActive         Boolean   @default(true) @map("boss_active")
   bossHp             Int       @default(100) @map("boss_hp")
+  activeEffects      String    @default("") @map("active_effects")
   globalTimerEndsAt  DateTime? @map("global_timer_ends_at") @db.Timestamptz
   ticketTimerEndsAt  DateTime? @map("ticket_timer_ends_at") @db.Timestamptz
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz

@@ -304,6 +304,9 @@ export default function GameClient({ code, classId }: GameClientProps) {
                   onHint={handleHint}
                   onTimeout={handleTimeout}
                   onNext={handleNext}
+                  activeEffects={gameState.activeEffects}
+                  classId={classId}
+                  playerId={mainPlayer.id}
                 />
               ) : (
                 <div className="flex-grow flex items-center justify-center">

@@ -37,13 +37,25 @@ export function resolveTurn(
   const rule = ZONE_RULES[prevZone];
   const playerCount = players.length;
 
+  const effectsList = currentState.activeEffects ? currentState.activeEffects.split(",").filter(Boolean) : [];
+  const hasScopeWall = effectsList.includes("scope_wall");
+  const hasMilestoneMarker = effectsList.includes("milestone_marker");
+  const hasFaultLine = effectsList.includes("fault_line");
+
   let nextProgress = currentState.sprintProgress;
   let nextBossHp = currentState.bossHp;
 
   if (success) {
-    nextProgress = Math.min(currentState.sprintProgress + rule.gain, 100);
+    let gain = rule.gain;
+    if (hasMilestoneMarker) {
+      gain += 5;
+    }
+    nextProgress = Math.min(currentState.sprintProgress + gain, 100);
     // Boss damage on success
-    const bossDamage = prevZone === "finalboss" ? 20 : prevZone === "subboss" ? 15 : 10;
+    let bossDamage = prevZone === "finalboss" ? 20 : prevZone === "subboss" ? 15 : 10;
+    if (hasFaultLine) {
+      bossDamage = Math.round(bossDamage * 1.2);
+    }
     nextBossHp = Math.max(currentState.bossHp - bossDamage, 0);
   } else {
     // Apply sprint progress miss penalty
@@ -63,7 +75,8 @@ export function resolveTurn(
         nextHp = Math.max(p.hp - rule.activeHpPenalty, 0);
       } else {
         // Only apply non-active penalty if there are multiple players
-        const nonActivePenalty = playerCount > 1 ? rule.nonActiveHpPenalty : 0;
+        // Scope Wall fully absorbs splash damage for non-locked/non-active teammates
+        const nonActivePenalty = (playerCount > 1 && !hasScopeWall) ? rule.nonActiveHpPenalty : 0;
         nextHp = Math.max(p.hp - nonActivePenalty, 0);
       }
     }
@@ -88,10 +101,18 @@ export function resolveTurn(
     };
   });
 
+  // Consume resolved status effects
+  const nextEffects = effectsList.filter(
+    (eff) =>
+      !(success && (eff === "milestone_marker" || eff === "fault_line")) &&
+      !(!success && eff === "scope_wall")
+  );
+
   const updatedGameState: GameState = {
     ...currentState,
     sprintProgress: nextProgress,
     bossHp: nextBossHp,
+    activeEffects: nextEffects.join(","),
     updatedAt: new Date().toISOString(),
   };
 

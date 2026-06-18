@@ -6,8 +6,41 @@ import { GameState, Player } from "@/lib/game/types";
 import { CLASS_CARDS, Card } from "@/lib/game/cards";
 import { Player as PrismaPlayer } from "@prisma/client";
 
+interface ExtendedPlayer {
+  id: string;
+  roomId: string;
+  sessionToken: string;
+  displayName: string;
+  avatarColor: string;
+  classId: string;
+  hp: number;
+  ap: number;
+  cardsRemaining: number;
+  isCrashed: boolean;
+  isHost: boolean;
+  joinedAt: Date;
+  cards?: string;
+}
+
+interface ExtendedGameState {
+  id: string;
+  roomId: string;
+  sprintProgress: number;
+  currentTicketRole: string | null;
+  currentPuzzleId: string | null;
+  turnPhase: string;
+  bossActive: boolean;
+  bossHp: number;
+  globalTimerEndsAt: Date | null;
+  ticketTimerEndsAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  activeEffects?: string;
+}
+
 function mapDbPlayerToPlayer(p: PrismaPlayer): Player {
-  const cardIds = p.cards ? p.cards.split(",").filter(Boolean) : [];
+  const dbPlayer = p as unknown as ExtendedPlayer;
+  const cardIds = dbPlayer.cards ? dbPlayer.cards.split(",").filter(Boolean) : [];
   const cards = cardIds.map((id: string) => CLASS_CARDS.find((c) => c.id === id)).filter(Boolean) as Card[];
   return {
     id: p.id,
@@ -81,6 +114,7 @@ export async function POST(
       turnPhase: rawGameState.turnPhase,
       bossActive: rawGameState.bossActive,
       bossHp: rawGameState.bossHp,
+      activeEffects: (rawGameState as unknown as ExtendedGameState).activeEffects ?? "",
       globalTimerEndsAt: rawGameState.globalTimerEndsAt?.toISOString() ?? null,
       ticketTimerEndsAt: rawGameState.ticketTimerEndsAt?.toISOString() ?? null,
       createdAt: rawGameState.createdAt.toISOString(),
@@ -117,9 +151,10 @@ export async function POST(
         sprintProgress: nextGameState.sprintProgress,
         bossHp: nextGameState.bossHp,
         bossActive: nextGameState.bossActive,
+        activeEffects: nextGameState.activeEffects ?? "",
         turnPhase: "resolution",
         updatedAt: new Date(),
-      },
+      } as unknown as ExtendedGameState,
     });
 
     // --- Persist all player HP/AP/Cards updates ---
@@ -133,7 +168,7 @@ export async function POST(
             isCrashed: p.isCrashed,
             cards: p.cards ? p.cards.map((c) => c.id).join(",") : "",
             cardsRemaining: p.cards ? p.cards.length : 0,
-          },
+          } as unknown as ExtendedPlayer,
         })
       )
     );

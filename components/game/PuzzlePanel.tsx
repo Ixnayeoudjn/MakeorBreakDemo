@@ -91,6 +91,9 @@ interface PuzzlePanelProps {
   onHint: () => void;
   onTimeout: () => void;
   onNext: () => void;
+  activeEffects?: string;
+  classId?: string;
+  playerId?: string;
 }
 
 export default function PuzzlePanel({
@@ -101,6 +104,9 @@ export default function PuzzlePanel({
   onHint,
   onTimeout,
   onNext,
+  activeEffects = "",
+  classId = "",
+  playerId = "",
 }: PuzzlePanelProps) {
   const [selected, setSelected] = useState<string[]>([]);
   const [phase, setPhase] = useState<"active" | "correct" | "wrong">("active");
@@ -108,15 +114,30 @@ export default function PuzzlePanel({
   const [hintUsed, setHintUsed] = useState(false);
   const [result, setResult] = useState<{ isCorrect: boolean; score: number } | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const effectsList = useMemo(() => {
+    return activeEffects ? activeEffects.split(",").filter(Boolean) : [];
+  }, [activeEffects]);
+
   const bugType = useMemo(() => {
-    if (puzzle.hasBugDisruption && phase === "active") {
+    const isBugCleared =
+      effectsList.includes("bug_cleared") ||
+      effectsList.includes("freeze_frame") ||
+      (effectsList.includes("bedrock_stance") && classId === "pm");
+
+    if (puzzle.hasBugDisruption && phase === "active" && !isBugCleared) {
       const types: ("blur" | "shake" | "lockout")[] = ["blur", "shake", "lockout"];
       // Seed a stable random selection from the puzzle ID so it remains consistent for this puzzle
       const charSum = puzzle.id.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
-      return types[charSum % types.length];
+      const chosenType = types[charSum % types.length];
+
+      if (chosenType === "lockout" && effectsList.includes(`static_shield:${playerId}`)) {
+        return null;
+      }
+      return chosenType;
     }
     return null;
-  }, [puzzle.id, puzzle.hasBugDisruption, phase]);
+  }, [puzzle.id, puzzle.hasBugDisruption, phase, effectsList, classId, playerId]);
 
 
 
