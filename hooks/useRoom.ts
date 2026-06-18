@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Player, Room } from "@/lib/game/types";
 import { getPusherClient } from "@/lib/pusher/client";
 
@@ -10,17 +10,22 @@ export function useRoom(roomCode: string) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const isInitialFetch = useRef(true);
+
   const fetchRoster = useCallback(async () => {
     if (!roomCode) return;
     try {
-      setIsLoading(true);
+      // Only show the loading spinner on the very first fetch — not on polls
+      if (isInitialFetch.current) {
+        setIsLoading(true);
+      }
       setError(null);
       const res = await fetch(`/api/room/${roomCode}`);
       if (!res.ok) {
         throw new Error(await res.text() || "Failed to fetch room roster");
       }
       const data = await res.json();
-      
+
       setRoom(data);
       // Map database players to state
       setPlayers(data.players || []);
@@ -28,7 +33,10 @@ export function useRoom(roomCode: string) {
       console.error("Error fetching room roster:", err);
       setError(err instanceof Error ? err.message : "Failed to load players");
     } finally {
-      setIsLoading(false);
+      if (isInitialFetch.current) {
+        setIsLoading(false);
+        isInitialFetch.current = false;
+      }
     }
   }, [roomCode]);
 

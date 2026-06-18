@@ -6,6 +6,7 @@ import Image from "next/image";
 import { AnimatedGrid } from "../ui/AnimateGrid";
 import { useRoom } from "@/hooks/useRoom";
 import { getPusherClient } from "@/lib/pusher/client";
+import { Target, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 interface SetupClientProps {
   code: string;
@@ -20,6 +21,7 @@ export default function SetupClient({ code }: SetupClientProps) {
   const [copied, setCopied] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"objective" | "threats" | "criteria">("objective");
 
   // Retrieve user session particulars
   const [sessionToken] = useState<string | null>(() => {
@@ -100,7 +102,7 @@ export default function SetupClient({ code }: SetupClientProps) {
         <div className="flex justify-between items-end border-b border-zinc-800 pb-4 flex-wrap gap-4 font-mono">
           <div>
             <h2 className="text-2xl font-bold text-brand-neon uppercase tracking-tight">
-              SQUAD STAGING HQ
+              SPRINT STAGING
             </h2>
             <p className="text-xs text-zinc-550 mt-1">
               STATUS: {isSolo ? "SOLO SPRINT SIMULATION ACTIVE" : `SQUAD COORDINATION ONLINE // SPRINT CODE: ${code}`}
@@ -109,7 +111,7 @@ export default function SetupClient({ code }: SetupClientProps) {
           <div className="flex gap-3">
             <div className="bg-panel-dark px-3 py-2 border border-zinc-800 flex items-center gap-2">
               <div className="w-2 h-2 bg-brand-neon animate-pulse rounded-full"></div>
-              <span className="text-xs text-brand-neon uppercase">MISSION_COMMS_ONLINE</span>
+              <span className="text-xs text-brand-neon uppercase">MISSION COMMS ONLINE</span>
             </div>
           </div>
         </div>
@@ -123,19 +125,19 @@ export default function SetupClient({ code }: SetupClientProps) {
 
         {/* Bento Layout Setup */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Zone Briefing Card (Large) */}
-          <section className="lg:col-span-7 bg-panel-dark border border-zinc-800 relative overflow-hidden p-6 rounded-sm">
+          {/* Zone Briefing Card (Large) - Level 1: Main Mission (Borderless & aligned) */}
+          <section className="lg:col-span-7 flex flex-col justify-between">
             <div className="relative z-20 h-full flex flex-col justify-between gap-6">
-              <div>
-                <span className="font-mono text-[10px] bg-brand-neon text-bg-darkest px-2 py-0.5 uppercase tracking-widest inline-block font-bold">
-                  SPRINT_DESTRUCTION_SITE
+              <div className="font-mono mb-2">
+                <span className="text-[9px] bg-brand-neon/15 text-brand-neon px-2.5 py-1 uppercase tracking-widest inline-block font-bold rounded-sm mb-2">
+                  SPRINT DESTRUCTION SITE
                 </span>
-                <h3 className="text-xl font-bold text-white mt-3 uppercase tracking-tight font-mono">
-                  {isSolo ? "Simulator: Zone 0 (Private Sandbox Loop)" : "Mission: Zone 1 (The Broken Build Floor)"}
+                <h3 className="text-xl font-bold text-white uppercase tracking-tight">
+                  Zone 1: The Broken Build Floor
                 </h3>
               </div>
 
-              <div className="grow space-y-4 font-mono">
+              <div className="grow space-y-6 font-mono">
                 <div className="aspect-video bg-bg-darkest border border-zinc-850 relative overflow-hidden group rounded-sm">
                   <Image
                     src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_my99UJQn859jfaNPQYUDKlQ9Nu-D5-LajidGR5Ub9YBCe-AAr948fmupLfP3Q0yfgAB8f-mr5LmnbBqFWz3OUl5q4pnLt3BlMqZ14W0tWmgL9tZFQrq3Q2JfAktUKUm593KFUDfanx0utiFLZxODdnSuMr5ObdQ1Wzoha6U1133J-gc3qd6wUloo5CpWIjUJnhnsnr-z9J2UaL5mUw8e8l-tvXXT3Omyxt3wCziX6A6GCckU5Bp9NLwmpRIsoeytf5ff8bQKon8"
@@ -143,44 +145,90 @@ export default function SetupClient({ code }: SetupClientProps) {
                     loading="eager"
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="object-cover opacity-50 group-hover:scale-[1.02] transition-transform duration-700"
+                    className="object-cover opacity-40 group-hover:scale-[1.01] transition-transform duration-700"
                   />
-                  <div className="absolute inset-0 bg-linear-to-t from-bg-darkest via-bg-darkest/20 to-transparent"></div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#111115] via-transparent to-transparent"></div>
                   <div className="absolute bottom-4 left-4 text-[9px] text-brand-neon uppercase tracking-wider bg-bg-darkest/90 px-3 py-1.5 border border-zinc-850">
-                    SECTOR: ZONE_1_BUILD_FLOOR
+                    EST. SPRINT DURATION: 1 MIN 30 SEC
                   </div>
-                </div>
+                </div>                {/* Level 3 Info: Mission Brief tabbed selector */}
+                <div className="space-y-4">
+                  {/* Tab Headers */}
+                  <div className="flex border-b border-zinc-850 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("objective")}
+                      className={`flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 cursor-pointer ${
+                        activeTab === "objective"
+                          ? "border-brand-neon text-brand-neon bg-brand-neon/5"
+                          : "border-transparent text-zinc-500 hover:text-zinc-350"
+                      }`}
+                    >
+                      <Target size={12} className={activeTab === "objective" ? "text-brand-neon" : "text-zinc-500"} />
+                      OBJECTIVE
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("threats")}
+                      className={`flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 cursor-pointer ${
+                        activeTab === "threats"
+                          ? "border-danger-red text-danger-red bg-danger-red/5"
+                          : "border-transparent text-zinc-500 hover:text-zinc-350"
+                      }`}
+                    >
+                      <AlertTriangle size={12} className={activeTab === "threats" ? "text-danger-red" : "text-zinc-500"} />
+                      THREATS
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("criteria")}
+                      className={`flex items-center gap-1.5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2 cursor-pointer ${
+                        activeTab === "criteria"
+                          ? "border-warning-amber text-warning-amber bg-warning-amber/5"
+                          : "border-transparent text-zinc-500 hover:text-zinc-350"
+                      }`}
+                    >
+                      <CheckCircle2 size={12} className={activeTab === "criteria" ? "text-warning-amber" : "text-zinc-500"} />
+                      CRITERIA
+                    </button>
+                  </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-                  <div className="bg-bg-darkest p-3 border border-zinc-850/80 rounded-sm">
-                    <span className="text-[9px] text-brand-neon uppercase tracking-wider block font-bold">MISSION OBJECTIVE</span>
-                    <p className="text-[10px] text-zinc-350 mt-1 leading-normal">
-                      Cooperate to progress sprint velocity, resolve bug tickets, and defeat the Micromanager.
-                    </p>
+                  {/* Tab Content Display */}
+                  <div className="min-h-[60px] flex items-start gap-3.5 bg-bg-darkest/30 p-3 rounded-sm">
+                    {activeTab === "objective" && (
+                      <>
+                        <Target size={18} className="text-brand-neon shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-[9px] text-brand-neon font-bold block uppercase tracking-wider">Mission Objective</span>
+                          <p className="text-[11px] text-zinc-350 leading-relaxed mt-1">
+                            Cooperate to progress sprint velocity, resolve bug tickets, and defeat the Micromanager.
+                          </p>
+                        </div>
+                      </>
+                    )}
+                    {activeTab === "threats" && (
+                      <>
+                        <AlertTriangle size={18} className="text-danger-red shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-[9px] text-danger-red font-bold block uppercase tracking-wider">Disruptions & Threats</span>
+                          <p className="text-[11px] text-zinc-350 leading-relaxed mt-1">
+                            Automated bugs, server outage events, and boss micro-management fatigue.
+                          </p>
+                        </div>
+                      </>
+                    )}
+                    {activeTab === "criteria" && (
+                      <>
+                        <CheckCircle2 size={18} className="text-warning-amber shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-[9px] text-warning-amber font-bold block uppercase tracking-wider">Success Criteria</span>
+                          <p className="text-[11px] text-zinc-350 leading-relaxed mt-1">
+                            Fill the Sprint Gauge to 100% and survive the final deployment phase.
+                          </p>
+                        </div>
+                      </>
+                    )}
                   </div>
-                  <div className="bg-bg-darkest p-3 border border-zinc-850/80 rounded-sm">
-                    <span className="text-[9px] text-warning-amber uppercase tracking-wider block font-bold">DISRUPTIONS & THREATS</span>
-                    <p className="text-[10px] text-zinc-350 mt-1 leading-normal">
-                      Automated bugs, server outage events, and boss micro-management fatigue.
-                    </p>
-                  </div>
-                  <div className="bg-bg-darkest p-3 border border-zinc-850/80 rounded-sm">
-                    <span className="text-[9px] text-brand-neon uppercase tracking-wider block font-bold">SUCCESS CRITERIA</span>
-                    <p className="text-[10px] text-zinc-350 mt-1 leading-normal">
-                      Fill the Sprint Gauge to 100% and survive the final deployment phase.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-8 border-t border-zinc-850/60 pt-4 font-mono text-xs">
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest">THREAT_LEVEL</span>
-                  <span className="font-bold text-brand-neon mt-1 uppercase">{isSolo ? "sprint_sim" : "easy"}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest">EST_COMPLETION</span>
-                  <span className="font-bold text-warning-amber mt-1 uppercase">1_min_30_sec</span>
                 </div>
               </div>
             </div>
@@ -188,7 +236,7 @@ export default function SetupClient({ code }: SetupClientProps) {
 
           {/* Roster & Controls Panel (Side) */}
           <section className="lg:col-span-5 flex flex-col gap-6 font-mono">
-            {/* Prominent Squad Code Display */}
+            {/* Prominent Squad Code Display - Level 2 Interactive */}
             <div className="bg-panel-dark border border-zinc-850 p-6 rounded-sm flex flex-col gap-3">
               <span className="text-[10px] text-zinc-550 uppercase tracking-widest font-bold">TACTICAL SQUAD CODE</span>
               <div className="flex gap-2">
@@ -207,36 +255,33 @@ export default function SetupClient({ code }: SetupClientProps) {
               </p>
             </div>
 
-            {/* Mission Constraints / Rules Chips */}
-            <div className="bg-panel-dark border border-zinc-850 p-6 rounded-sm flex flex-col gap-3 font-mono">
-              <span className="text-[10px] text-zinc-550 uppercase tracking-widest font-bold">MISSION CONSTRAINTS</span>
-              <div className="flex flex-wrap gap-2 pt-1">
-                <span className="text-[9px] bg-zinc-950 text-brand-neon border border-brand-neon/20 px-2 py-1 rounded-sm uppercase font-bold tracking-wider">
-                  ✦ 1-3 SQUAD SIZE
-                </span>
-                <span className="text-[9px] bg-zinc-950 text-warning-amber border border-warning-amber/20 px-2 py-1 rounded-sm uppercase font-bold tracking-wider">
-                  ✦ UNIQUE CLASSES ONLY
-                </span>
-                <span className="text-[9px] bg-zinc-950 text-[#FF5A5A] border border-[#FF5A5A]/20 px-2 py-1 rounded-sm uppercase font-bold tracking-wider">
-                  ✦ HOST-LAUNCHED DEPLOYMENT
-                </span>
-              </div>
+            {/* Mission Constraints / Rules Chips - Floating directly */}
+            <div className="flex flex-wrap gap-2.5 px-1 font-mono">
+              <span className="text-[9px] bg-brand-neon/10 text-brand-neon border border-brand-neon/20 px-2.5 py-1.5 rounded-full uppercase font-bold tracking-wider">
+                ✦ 1-3 INTERNS
+              </span>
+              <span className="text-[9px] bg-warning-amber/10 text-warning-amber border border-warning-amber/20 px-2.5 py-1.5 rounded-full uppercase font-bold tracking-wider">
+                ✦ PICK UNIQUE CLASSES
+              </span>
+              <span className="text-[9px] bg-[#FF5A5A]/10 text-[#FF5A5A] border border-[#FF5A5A]/20 px-2.5 py-1.5 rounded-full uppercase font-bold tracking-wider">
+                ✦ HOST LAUNCHES SPRINT
+              </span>
             </div>
 
-            {/* Live Roster Board */}
-            <div className="bg-panel-dark border border-zinc-800 p-6 rounded-sm flex flex-col gap-4">
-              <div className="flex justify-between items-center border-b border-zinc-850 pb-2">
+            {/* Live Roster Board - Consolidated list */}
+            <div className="bg-panel-dark border border-zinc-850 rounded-sm overflow-hidden">
+              <div className="flex justify-between items-center bg-bg-darkest border-b border-zinc-850 px-5 py-4">
                 <span className="text-xs text-brand-neon uppercase tracking-widest font-bold">
-                  SQUAD_LOADOUT_READY
+                  SQUAD LOADOUT READY
                 </span>
-                <span className="text-xs text-zinc-555">
+                <span className="text-xs text-zinc-500 font-bold">
                   [{players.length} / 03 INTERNS]
                 </span>
               </div>
 
-              <div className="flex flex-col gap-3 font-mono">
+              <div className="divide-y divide-zinc-850 font-mono">
                 {isLoading ? (
-                  <div className="text-center py-6 text-xs text-zinc-550 animate-pulse">
+                  <div className="text-center py-8 text-xs text-zinc-550 animate-pulse">
                     SYNCING SQUAD INTEGRITY...
                   </div>
                 ) : (
@@ -246,31 +291,31 @@ export default function SetupClient({ code }: SetupClientProps) {
                       return (
                         <div
                           key={player.id}
-                          className="bg-bg-darkest border border-zinc-850 p-3.5 flex items-center justify-between rounded-sm relative overflow-hidden group transition-all"
+                          className="p-4 flex items-center justify-between hover:bg-bg-darkest/45 transition-colors group"
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 bg-zinc-900 text-zinc-400 flex items-center justify-center font-bold text-xs rounded-sm">
+                            <div className="w-6 h-6 bg-zinc-900/60 border border-zinc-800 text-zinc-400 flex items-center justify-center font-bold text-[10px] rounded-sm">
                               {String(idx + 1).padStart(2, "0")}
                             </div>
                             <div>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold text-white uppercase">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-white uppercase tracking-wide">
                                   {player.displayName}
                                 </span>
                                 {player.isHost && (
                                   <span className="text-[8px] bg-brand-neon/10 text-brand-neon border border-brand-neon/20 px-1 rounded-sm uppercase tracking-wider font-bold">
-                                    LEAD INTERN
+                                    LEAD
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[9px] text-brand-neon/60 uppercase">
+                              <p className="text-[8px] text-brand-neon/60 uppercase mt-0.5">
                                 STATUS: Awaiting Loadout Selection
                               </p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-1 text-[10px] text-zinc-555">
-                            <span>●</span>
-                            <span className="font-bold tracking-wider text-[8px] uppercase">COMMITTED</span>
+                          <div className="flex items-center gap-1.5 text-[10px]">
+                            <span className="w-1.5 h-1.5 bg-brand-neon rounded-full"></span>
+                            <span className="font-bold tracking-wider text-[8px] text-zinc-400 uppercase">COMMITTED</span>
                           </div>
                         </div>
                       );
@@ -278,17 +323,19 @@ export default function SetupClient({ code }: SetupClientProps) {
                       return (
                         <div
                           key={`empty-${idx}`}
-                          className="bg-bg-darkest/40 border border-dashed border-zinc-850/60 p-3.5 flex items-center justify-between rounded-sm relative overflow-hidden transition-all"
+                          className="p-4 flex items-center justify-between opacity-40 border-dashed border-zinc-850"
                         >
-                          <div className="flex items-center gap-3 opacity-50">
-                            <div className="w-8 h-8 bg-zinc-950 text-zinc-650 flex items-center justify-center font-bold text-xs rounded-sm">
+                          <div className="flex items-center gap-3">
+                            <div className="w-6 h-6 bg-zinc-950/60 border border-dashed border-zinc-800 text-zinc-600 flex items-center justify-center font-bold text-[10px] rounded-sm">
                               {String(idx + 1).padStart(2, "0")}
                             </div>
-                            <div>
-                              <span className="text-xs font-bold text-zinc-500 uppercase">
-                                AWAITING CONNECTION...
-                              </span>
-                            </div>
+                            <span className="text-xs font-bold text-zinc-500 uppercase tracking-wide italic">
+                              AWAITING INTERN...
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px]">
+                            <span className="w-1.5 h-1.5 bg-zinc-750 rounded-full"></span>
+                            <span className="font-bold tracking-wider text-[8px] text-zinc-600 uppercase">STANDBY</span>
                           </div>
                         </div>
                       );
@@ -298,18 +345,13 @@ export default function SetupClient({ code }: SetupClientProps) {
               </div>
 
               {/* Validation panel */}
-              <div className="mt-2 pt-4 border-t border-zinc-850/60 flex flex-col gap-3">
-                <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">DEPLOYMENT STATUS</span>
-                <ul className="text-[10px] space-y-2">
-                  <li className="flex justify-between items-center">
-                    <span className="text-zinc-550">Squad Integrity:</span>
-                    {isSolo ? (
-                      <span className="text-brand-neon font-bold">✓ SOLO DEPLOYMENT READY</span>
-                    ) : (
-                      <span className="text-brand-neon font-bold">✓ COOPERATIVE DEPLOYMENT READY ({players.length}/3)</span>
-                    )}
-                  </li>
-                </ul>
+              <div className="bg-bg-darkest/30 p-4 border-t border-zinc-850 flex justify-between items-center text-[10px]">
+                <span className="text-zinc-500 font-bold uppercase tracking-wider">Squad Integrity:</span>
+                {isSolo ? (
+                  <span className="text-brand-neon font-bold">✓ SOLO READY</span>
+                ) : (
+                  <span className="text-brand-neon font-bold">✓ READY ({players.length}/3)</span>
+                )}
               </div>
             </div>
 
@@ -324,8 +366,8 @@ export default function SetupClient({ code }: SetupClientProps) {
                   {starting
                     ? "COMMENCING PHASE..."
                     : isSolo
-                    ? "LAUNCH SOLO SPRINT RUN"
-                    : "LAUNCH SQUAD SPRINT RUN"}
+                      ? "LAUNCH SOLO SPRINT RUN"
+                      : "LAUNCH SQUAD SPRINT RUN"}
                 </button>
               ) : (
                 <div className="bg-zinc-900 border border-zinc-850 p-4 text-center rounded-sm">
