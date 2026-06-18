@@ -14,6 +14,7 @@ import { Player } from "@/lib/game/types";
 import { useGameStore } from "@/store/gameStore";
 import { useGameState } from "@/hooks/useGameState";
 import { BossBar } from "./BossBar";
+import HintModal from "./HintModal";
 
 interface GameClientProps {
   code: string;
@@ -53,6 +54,10 @@ export default function GameClient({ code, classId }: GameClientProps) {
     : [];
 
   const isMyTurn = !!mainPlayer && activePlayerId === mainPlayer.id;
+
+  // ── Hint Modal State ──────────────────────────────────────────────────────
+  const [hintText, setHintText] = useState<string | null>(null);
+  const [showHintModal, setShowHintModal] = useState(false);
 
   // ── Level-up banner state ──────────────────────────────────────────────────
   const [showLevelAlert, setShowLevelAlert] = useState<{
@@ -241,19 +246,44 @@ export default function GameClient({ code, classId }: GameClientProps) {
     [mainPlayer, code, applyServerUpdate]
   );
 
-  const handleHint = useCallback(() => {
+  const handleHint = useCallback(async () => {
     if (!displayPuzzle || !mainPlayer) return;
-    if (displayPuzzle.hintCost === 0) return;
 
-    // Self-only AP deduction — local for instant feedback
-    useGameStore.setState((state) => ({
-      players: state.players.map((p) =>
-        p.id === mainPlayer.id
-          ? { ...p, ap: Math.max(0, p.ap - displayPuzzle.hintCost) }
-          : p
-      ),
-    }));
-  }, [displayPuzzle, mainPlayer]);
+    if (isMultiplayer) {
+      try {
+        const res = await fetch(`/api/room/${code}/hint`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ playerId: mainPlayer.id }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.hint) {
+            setHintText(data.hint);
+            setShowHintModal(true);
+          }
+          if (data.gameState) {
+            applyServerUpdate(data.gameState, data.players, data.activePlayerId);
+          }
+        }
+      } catch (err) {
+        console.error("hint request failed:", err);
+      }
+    } else {
+      // Solo/offline fallback: deduct AP and show explanation/fallback hint locally
+      if (mainPlayer.ap >= displayPuzzle.hintCost) {
+        useGameStore.setState((state) => ({
+          players: state.players.map((p) =>
+            p.id === mainPlayer.id
+              ? { ...p, ap: Math.max(0, p.ap - displayPuzzle.hintCost) }
+              : p
+          ),
+        }));
+        setHintText(displayPuzzle.explanation || "No hint details decrypted. Keep debugging!");
+        setShowHintModal(true);
+      }
+    }
+  }, [displayPuzzle, mainPlayer, isMultiplayer, code, applyServerUpdate]);
 
   const handleTimeout = useCallback(async () => {
     if (!mainPlayer) return;
@@ -450,6 +480,18 @@ export default function GameClient({ code, classId }: GameClientProps) {
           players={players}
           eventLogs={eventLogs}
           code={code}
+        />
+      )}
+
+      {/* Hint Decryptor Modal */}
+      {showHintModal && hintText && (
+        <HintModal
+          key={hintText}
+          hint={hintText}
+          onClose={() => {
+            setShowHintModal(false);
+            setHintText(null);
+          }}
         />
       )}
 
