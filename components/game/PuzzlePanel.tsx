@@ -7,7 +7,6 @@ import {
   CheckCircle,
   XCircle,
   Lightbulb,
-  Clock,
   Zap,
   Shield,
 } from "lucide-react";
@@ -58,22 +57,15 @@ const LOOP_LABEL: Record<string, string> = {
   finalboss: "Final Boss",
 };
 
-// ─── Props ─────────────────────────────────────────────────────────────────
 interface PuzzlePanelProps {
   puzzle: Puzzle;
-  /** Player's available AP — used to gate hint button */
   playerAP: number;
-  /** Called when the player submits an answer */
   onSubmit: (result: { isCorrect: boolean; score: number; selectedIds: string[] }) => void;
-  /** Called when the player spends AP for a hint */
   onHint: () => void;
-  /** Called when the puzzle timer runs out */
   onTimeout: () => void;
-  /** Called when ready for the next puzzle */
   onNext: () => void;
 }
 
-// ─── Component ─────────────────────────────────────────────────────────────
 export default function PuzzlePanel({
   puzzle,
   playerAP,
@@ -82,8 +74,6 @@ export default function PuzzlePanel({
   onTimeout,
   onNext,
 }: PuzzlePanelProps) {
-  // State is initialised from props directly; parent must set key={puzzle.id}
-  // so React remounts this component cleanly on every puzzle change.
   const [selected, setSelected] = useState<string[]>([]);
   const [phase, setPhase] = useState<"active" | "correct" | "wrong">("active");
   const [timeLeft, setTimeLeft] = useState(puzzle.timer);
@@ -118,13 +108,13 @@ export default function PuzzlePanel({
     };
   }, [phase, onTimeout]);
 
-  // Timer colour
+  // Timer colour states
   const timerUrgency =
     timeLeft <= 10
       ? "text-coral-primary animate-pulse"
       : timeLeft <= 20
       ? "text-amber-primary"
-      : "text-zinc-400";
+      : "text-zinc-100";
 
   // Timer bar width
   const timerPct = Math.max(0, (timeLeft / puzzle.timer) * 100);
@@ -167,91 +157,94 @@ export default function PuzzlePanel({
     onHint();
   }, [hintUsed, phase, puzzle.hintCost, playerAP, onHint]);
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
+  // Helpers
   const isOptionSelected = (id: string) => selected.includes(id);
   const isOptionCorrect = (id: string) =>
     puzzle.options.find((o) => o.id === id)?.isCorrect ?? false;
 
   function optionClasses(id: string): string {
     const base =
-      "relative flex items-start gap-3 p-3 rounded-sm border cursor-pointer transition-all duration-150 font-mono text-xs select-none group";
+      "relative flex items-start gap-3 p-3 rounded-none border cursor-pointer transition-all duration-155 font-mono text-xs select-none group";
 
     if (phase === "active") {
       const sel = isOptionSelected(id);
       return sel
         ? `${base} ${role.border} ${role.bg} text-zinc-100`
-        : `${base} border-zinc-800 hover:border-zinc-600 hover:bg-zinc-800/40 text-zinc-400 hover:text-zinc-200`;
+        : `${base} border-zinc-900 hover:border-zinc-700 hover:bg-zinc-900/40 text-zinc-400 hover:text-zinc-200`;
     }
 
-    // Result phase
     const correct = isOptionCorrect(id);
     const sel = isOptionSelected(id);
 
     if (correct) return `${base} border-cyan-primary bg-cyan-primary/10 text-cyan-primary`;
     if (sel && !correct)
       return `${base} border-coral-primary bg-coral-primary/10 text-coral-primary`;
-    return `${base} border-zinc-800 text-zinc-600 opacity-60`;
+    return `${base} border-zinc-900 text-zinc-650 opacity-60`;
   }
 
-  // ── Render ───────────────────────────────────────────────────────────────
   return (
     <div
-      className={`flex flex-col h-full w-full relative overflow-hidden${
+      className={`flex flex-col h-full w-full relative overflow-hidden bg-[#0D0D14] ambient-zone-1-border ${
         puzzle.hasBugDisruption && phase === "active" ? " puzzle-disruption" : ""
       }`}
     >
+      {/* Centered Large Monospace Timer overlay */}
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-35 pointer-events-none">
+        <div className={`font-mono text-3xl font-extrabold tracking-widest ${timerUrgency} drop-shadow-[0_0_8px_rgba(0,0,0,0.9)]`}>
+          {String(timeLeft).padStart(2, "0")}s
+        </div>
+      </div>
+
       {/* ── Ticket Header ────────────────────────────────────────────────── */}
-      <div className="shrink-0 p-4 border-b border-zinc-800 bg-bg-darkest">
-        <div className="flex items-center justify-between gap-4 mb-1.5">
+      <div className="shrink-0 p-4 border-b border-zinc-900 bg-[#0C0D1B]">
+        <div className="flex items-center justify-between gap-4 mb-2">
           <div className="flex items-center gap-2.5">
             <span
-              className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-sm ${role.badge}`}
+              className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-none ${role.badge}`}
             >
               <RoleIcon className="w-2.5 h-2.5" />
               {role.label}
             </span>
-            <span className="bg-zinc-800 text-zinc-500 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-sm">
+            <span className="bg-zinc-900 text-zinc-500 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-none">
               {LOOP_LABEL[String(puzzle.loop)] ?? ""}
             </span>
             <span className="text-zinc-600 font-mono text-[9px]">{puzzle.id}</span>
           </div>
 
-          {/* Timer */}
-          <div className={`flex items-center gap-1.5 font-mono font-bold text-sm ${timerUrgency}`}>
-            <Clock className="w-3.5 h-3.5" />
-            <span>{String(timeLeft).padStart(2, "0")}s</span>
-          </div>
+          {/* Spacer to keep timer area clean */}
+          <div className="w-20"></div>
         </div>
 
-        <h3 className="font-bold text-base text-zinc-100 leading-tight">{puzzle.title}</h3>
+        <h3 className="font-display font-bold text-base text-zinc-100 leading-tight pr-24 mt-2">
+          {puzzle.title}
+        </h3>
 
-        {/* Timer bar */}
-        <div className="mt-2.5 h-0.5 w-full bg-zinc-800 rounded-full overflow-hidden">
+        {/* Timer progress bar */}
+        <div className="mt-3.5 h-0.5 w-full bg-zinc-950 rounded-none overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-1000 ${timerBarColour}`}
+            className={`h-full rounded-none transition-all duration-1000 ${timerBarColour}`}
             style={{ width: `${timerPct}%` }}
           />
         </div>
       </div>
 
       {/* ── Scrollable Content ────────────────────────────────────────────── */}
-      <div className="flex-grow overflow-y-auto px-5 py-4 space-y-4 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700">
-
+      <div className="flex-grow overflow-y-auto px-5 py-4 space-y-4 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-850">
         {/* Scenario */}
-        <p className="text-zinc-300 text-xs leading-relaxed">{puzzle.scenario}</p>
+        <p className="text-zinc-300 text-xs leading-relaxed font-mono">{puzzle.scenario}</p>
 
         {/* Broken code block */}
         {puzzle.brokenCode && (
-          <div className="bg-bg-darkest border border-zinc-800 rounded-sm overflow-hidden">
-            <div className="flex items-center gap-1.5 px-3 py-2 border-b border-zinc-800">
+          <div className="bg-zinc-950/80 border border-zinc-900 rounded-none overflow-hidden">
+            <div className="flex items-center gap-1.5 px-3 py-2 border-b border-zinc-900">
               <div className="w-2 h-2 rounded-full bg-coral-primary/60" />
               <div className="w-2 h-2 rounded-full bg-amber-primary/60" />
               <div className="w-2 h-2 rounded-full bg-cyan-primary/60" />
-              <span className="ml-2 font-mono text-[9px] text-zinc-600 uppercase tracking-widest">
+              <span className="ml-2 font-mono text-[9px] text-zinc-650 uppercase tracking-widest">
                 broken code
               </span>
             </div>
-            <pre className="p-4 font-mono text-xs text-zinc-300 overflow-x-auto whitespace-pre-wrap leading-relaxed">
+            <pre className="p-4 font-mono text-xs text-zinc-350 overflow-x-auto whitespace-pre-wrap leading-relaxed select-all">
               {puzzle.brokenCode}
             </pre>
           </div>
@@ -259,19 +252,19 @@ export default function PuzzlePanel({
 
         {/* Context clue */}
         {puzzle.context && (
-          <p className="text-zinc-500 font-mono text-[10px] italic border-l-2 border-zinc-700 pl-3">
+          <p className="text-zinc-500 font-mono text-[9px] italic border-l-2 border-zinc-800 pl-3">
             {puzzle.context}
           </p>
         )}
 
         {/* Task instruction */}
-        <p className={`font-bold text-xs uppercase tracking-wide ${role.accent}`}>
+        <p className={`font-display font-bold text-xs uppercase tracking-wide ${role.accent}`}>
           {puzzle.task}
         </p>
 
         {/* Multi-select hint */}
         {puzzle.type === "multi" && phase === "active" && (
-          <p className="text-zinc-600 text-[10px] font-mono">
+          <p className="text-zinc-600 text-[9px] font-mono">
             Select all that apply — multiple correct answers
           </p>
         )}
@@ -288,26 +281,26 @@ export default function PuzzlePanel({
             >
               {/* Selection indicator */}
               <span
-                className={`shrink-0 mt-0.5 w-4 h-4 rounded-sm border flex items-center justify-center text-[10px] font-bold transition-colors ${
+                className={`shrink-0 mt-0.5 w-4 h-4 rounded-none border flex items-center justify-center text-[10px] font-bold transition-colors ${
                   phase === "active"
                     ? isOptionSelected(opt.id)
                       ? `${role.border} ${role.accent} bg-current/20`
-                      : "border-zinc-700 text-transparent"
+                      : "border-zinc-850 text-transparent"
                     : isOptionCorrect(opt.id)
                     ? "border-cyan-primary text-cyan-primary"
                     : isOptionSelected(opt.id)
                     ? "border-coral-primary text-coral-primary"
-                    : "border-zinc-700 text-transparent"
+                    : "border-zinc-850 text-transparent"
                 }`}
               >
                 {phase !== "active" && isOptionCorrect(opt.id) ? "✓" : isOptionSelected(opt.id) ? (phase === "active" ? "·" : "✗") : ""}
               </span>
 
               {/* Label + optional code snippet */}
-              <span className="flex-grow leading-relaxed">
+              <span className="flex-grow text-left leading-relaxed">
                 <span className="font-mono text-[11px]">{opt.label}</span>
                 {opt.code && (
-                  <span className="block mt-1.5 text-[10px] text-zinc-400 bg-black/30 px-2 py-1 rounded-sm border border-zinc-800 whitespace-pre font-mono">
+                  <span className="block mt-1.5 text-[10px] text-zinc-400 bg-black/30 px-2 py-1 rounded-none border border-zinc-900 whitespace-pre font-mono">
                     {opt.code}
                   </span>
                 )}
@@ -330,13 +323,13 @@ export default function PuzzlePanel({
         {/* Explanation revealed on completion */}
         {phase !== "active" && (
           <div
-            className={`mt-2 p-3 rounded-sm border text-xs leading-relaxed ${
+            className={`mt-2 p-3 rounded-none border text-xs leading-relaxed font-mono ${
               phase === "correct"
-                ? "border-cyan-primary/30 bg-cyan-primary/5 text-cyan-primary/90"
-                : "border-coral-primary/30 bg-coral-primary/5 text-coral-primary/90"
+                ? "border-cyan-primary/20 bg-cyan-primary/5 text-cyan-primary/90"
+                : "border-coral-primary/20 bg-coral-primary/5 text-coral-primary/90"
             }`}
           >
-            <p className="font-bold mb-1 uppercase text-[9px] tracking-widest opacity-60">
+            <p className="font-display font-bold mb-1 uppercase text-[8px] tracking-widest opacity-60">
               {phase === "correct" ? "Why it works" : "What went wrong"}
             </p>
             {puzzle.explanation}
@@ -345,7 +338,7 @@ export default function PuzzlePanel({
       </div>
 
       {/* ── Footer / Action Bar ───────────────────────────────────────────── */}
-      <div className="shrink-0 p-4 border-t border-zinc-800 bg-bg-darkest flex items-center gap-3 justify-between">
+      <div className="shrink-0 p-4 border-t border-zinc-900 bg-[#0C0D1B] flex items-center gap-3 justify-between">
         {phase === "active" ? (
           <>
             <div className="flex gap-3">
@@ -353,7 +346,7 @@ export default function PuzzlePanel({
                 variant="primary"
                 disabled={selected.length === 0}
                 onClick={handleSubmit}
-                className="px-6 py-2.5 text-xs uppercase tracking-widest font-bold bloom-cyan disabled:opacity-40"
+                className="px-6 py-2.5 text-xs uppercase tracking-widest font-bold bloom-cyan disabled:opacity-40 rounded-none cursor-pointer"
               >
                 Submit Fix
               </Button>
@@ -365,7 +358,7 @@ export default function PuzzlePanel({
                   disabled={
                     puzzle.hintCost > 0 && playerAP < puzzle.hintCost
                   }
-                  className="px-4 py-2.5 text-xs flex items-center gap-1.5 border-zinc-700 text-zinc-400 hover:text-zinc-200 disabled:opacity-40"
+                  className="px-4 py-2.5 text-xs flex items-center gap-1.5 border-zinc-800 text-zinc-400 hover:text-zinc-200 disabled:opacity-40 rounded-none cursor-pointer"
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
                   {puzzle.hintCost === 0 ? "Free Hint" : `Hint (${puzzle.hintCost} AP)`}
@@ -373,34 +366,36 @@ export default function PuzzlePanel({
               )}
             </div>
 
-            <span className="font-mono text-[10px] text-zinc-600">
-              {puzzle.type === "multi" ? `${selected.length} selected` : selected.length === 1 ? "Ready" : "Pick an option"}
+            {/* Answer Feedback Line - Reactive */}
+            <span className="font-mono text-[10px] text-zinc-500">
+              {selected.length === 0 ? (
+                "Pick an option"
+              ) : (
+                <span className="text-zinc-400 font-semibold">Ready ({selected.length} selected)</span>
+              )}
             </span>
           </>
         ) : (
           <>
-            {/* Result badge */}
-            <div
-              className={`flex items-center gap-2 font-bold text-xs uppercase tracking-widest ${
-                phase === "correct" ? "text-cyan-primary" : "text-coral-primary"
-              }`}
-            >
+            {/* Answer Feedback Line - Reactive */}
+            <div className="flex items-center gap-2">
               {phase === "correct" ? (
-                <CheckCircle className="w-4 h-4" />
+                <span className="font-mono text-xs font-bold text-cyan-primary uppercase tracking-wider animate-pulse flex items-center gap-1.5">
+                  <CheckCircle className="w-4 h-4" />
+                  Commit Correct +{Math.round((result?.score ?? 1) * 20)}% Velocity
+                </span>
               ) : (
-                <XCircle className="w-4 h-4" />
+                <span className="font-mono text-xs font-bold text-coral-primary uppercase tracking-widest glitch-text flex items-center gap-1.5">
+                  <XCircle className="w-4 h-4" />
+                  Commit Rejected - Persistence failure
+                </span>
               )}
-              {phase === "correct"
-                ? result?.score === 1
-                  ? "Full Commit +20 Velocity"
-                  : `Partial Commit +${Math.round((result?.score ?? 0) * 20)} Velocity`
-                : "Commit Rejected — Bug persists"}
             </div>
 
             <Button
               variant={phase === "correct" ? "primary" : "terminal"}
               onClick={onNext}
-              className="px-6 py-2.5 text-xs uppercase tracking-widest font-bold"
+              className="px-6 py-2.5 text-xs uppercase tracking-widest font-bold rounded-none cursor-pointer"
             >
               Next Ticket
             </Button>
