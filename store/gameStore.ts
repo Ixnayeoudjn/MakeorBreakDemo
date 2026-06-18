@@ -17,10 +17,12 @@ interface LocalGameState {
   players: Player[];
   activePlayerId: string | null;
   eventLogs: EventLogEntry[];
+  matchOutcome: "won" | "failed" | null;
 
   setGameState: (state: GameState) => void;
   setPlayers: (players: Player[]) => void;
   setActivePlayerId: (id: string | null) => void;
+  setMatchOutcome: (outcome: "won" | "failed" | null) => void;
 
   // Real multiplayer hydration — called once on match start / on reconnect
   hydrateFromServer: (
@@ -52,15 +54,17 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
   players: [],
   activePlayerId: null,
   eventLogs: [],
+  matchOutcome: null,
 
   setGameState: (state) => set({ gameState: state }),
   setPlayers: (players) => set({ players }),
   setActivePlayerId: (id) => set({ activePlayerId: id }),
+  setMatchOutcome: (outcome) => set({ matchOutcome: outcome }),
 
   // ─── Real Multiplayer Hydration ────────────────────────────────────────────
 
   hydrateFromServer: (gameState, players, activePlayerId) => {
-    set({ gameState, players, activePlayerId });
+    set({ gameState, players, activePlayerId, matchOutcome: null });
   },
 
   applyServerUpdate: (gameState, players, activePlayerId, newEventLog) => {
@@ -152,6 +156,7 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
       players: initialPlayers,
       activePlayerId: "player-1",
       eventLogs: [],
+      matchOutcome: null,
     });
   },
 
@@ -192,6 +197,11 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
     const nextPuzzle = getRandomPuzzle(nextPlayerRole, nextLoop, []);
     const nextPuzzleId = nextPuzzle ? nextPuzzle.id : null;
 
+    const anyPlayerCrashed = nextPlayers.some((p) => p.isCrashed);
+    const matchWon = nextState.sprintProgress >= 100;
+    const matchFailed = anyPlayerCrashed;
+    const outcome = matchWon ? "won" : matchFailed ? "failed" : null;
+
     const updatedNextState: GameState = {
       ...nextState,
       currentPuzzleId: nextPuzzleId,
@@ -202,6 +212,7 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
       gameState: updatedNextState,
       players: nextPlayers,
       activePlayerId: nextActivePlayer.id,
+      matchOutcome: outcome,
     });
 
     if (prevZone !== nextZone) {

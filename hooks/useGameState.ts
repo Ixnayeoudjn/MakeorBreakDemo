@@ -26,7 +26,7 @@ interface MatchStartedPayload {
 
 
 export function useGameState(roomCode: string) {
-  const { hydrateFromServer, applyServerUpdate } = useGameStore();
+  const { hydrateFromServer, applyServerUpdate, setMatchOutcome } = useGameStore();
   const router = useRouter();
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export function useGameState(roomCode: string) {
           // Win/loss check from API data
           if (data.status === "ended") {
             const matchWon = gs.sprintProgress >= 100;
-            router.push(`/results?code=${roomCode}&outcome=${matchWon ? "won" : "failed"}`);
+            setMatchOutcome(matchWon ? "won" : "failed");
             return;
           }
 
@@ -111,13 +111,13 @@ export function useGameState(roomCode: string) {
     // Win condition
     channel.bind("match-won", () => {
       if (!active) return;
-      router.push(`/results?code=${roomCode}&outcome=won`);
+      setMatchOutcome("won");
     });
 
     // Fail condition (player crashed or deadline expired)
     channel.bind("match-failed", () => {
       if (!active) return;
-      router.push(`/results?code=${roomCode}&outcome=failed`);
+      setMatchOutcome("failed");
     });
 
     return () => {
@@ -130,5 +130,5 @@ export function useGameState(roomCode: string) {
       channel.unbind("match-failed");
       pusher.unsubscribe(channelName);
     };
-  }, [roomCode, hydrateFromServer, applyServerUpdate, router]);
+  }, [roomCode, hydrateFromServer, applyServerUpdate, setMatchOutcome, router]);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import Link from "next/link";
 import MatchTopBar from "./MatchTopBar";
 import PlayerPanel from "./PlayerPanel";
 import TeamPanel from "./TeamPanel";
@@ -9,6 +10,7 @@ import PuzzlePanel from "./PuzzlePanel";
 import { ClassId } from "@/lib/game/characters";
 import { getPuzzleById } from "@/lib/game/puzzles";
 import type { Puzzle } from "@/lib/game/puzzles/types";
+import { Player } from "@/lib/game/types";
 import { useGameStore } from "@/store/gameStore";
 import { useGameState } from "@/hooks/useGameState";
 import { BossBar } from "./BossBar";
@@ -30,6 +32,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
     hydrateFromServer,
     applyServerUpdate,
     eventLogs,
+    matchOutcome,
   } = useGameStore();
 
   // ── Identify current player from DB roster via session_token ─────────────
@@ -439,6 +442,43 @@ export default function GameClient({ code, classId }: GameClientProps) {
           </div>
         </div>
       )}
+
+      {/* Results Overlay Modal */}
+      {matchOutcome && (
+        <ResultsOverlay
+          outcome={matchOutcome}
+          players={players}
+          eventLogs={eventLogs}
+          code={code}
+        />
+      )}
+
+      {/* Dev Tools (Development Mode Only) */}
+      {process.env.NODE_ENV === "development" && (
+        <div className="fixed bottom-16 right-4 z-[9999] bg-zinc-950/90 backdrop-blur border border-zinc-800 p-2 flex gap-1.5 text-[9px] font-mono shadow-xl">
+          <span className="text-zinc-650 uppercase self-center px-1 font-bold">DEV:</span>
+          <button 
+            onClick={() => useGameStore.getState().setMatchOutcome("won")}
+            className="px-2 py-1 bg-cyan-primary/10 border border-cyan-primary/30 text-cyan-primary hover:bg-cyan-primary/20 cursor-pointer"
+          >
+            Trigger Win
+          </button>
+          <button 
+            onClick={() => useGameStore.getState().setMatchOutcome("failed")}
+            className="px-2 py-1 bg-coral-primary/10 border border-coral-primary/30 text-coral-primary hover:bg-coral-primary/20 cursor-pointer"
+          >
+            Trigger Fail
+          </button>
+          {matchOutcome && (
+            <button 
+              onClick={() => useGameStore.getState().setMatchOutcome(null)}
+              className="px-2 py-1 bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
+            >
+              Reset UI
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -497,7 +537,7 @@ function SpectatorView({ activePlayerName, activePlayerClassId, puzzle }: Specta
             </div>
           )}
           <div className="mt-4 p-3 border border-dashed border-zinc-800 text-center">
-            <p className="font-mono text-[10px] text-zinc-600 uppercase tracking-wider">
+            <p className="font-mono text-[10px] text-zinc-650 uppercase tracking-wider">
               Answer options hidden — submit is locked until your turn
             </p>
           </div>
@@ -505,13 +545,160 @@ function SpectatorView({ activePlayerName, activePlayerClassId, puzzle }: Specta
       ) : (
         <div className="flex-grow flex items-center justify-center">
           <div className="text-center space-y-2">
-            <div className="w-1 h-8 bg-zinc-800 mx-auto animate-pulse" />
-            <p className="font-mono text-[10px] text-zinc-600 uppercase tracking-wider">
+            <div className="w-1 h-8 bg-zinc-850 mx-auto animate-pulse" />
+            <p className="font-mono text-[10px] text-zinc-650 uppercase tracking-wider">
               Waiting for {activePlayerName}...
             </p>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Results Overlay ───────────────────────────────────────────────────────────
+
+interface ResultsLogEntry {
+  eventType: string;
+  payload?: {
+    playerId?: string;
+    [key: string]: unknown;
+  } | null;
+}
+
+interface ResultsOverlayProps {
+  outcome: "won" | "failed";
+  players: Player[];
+  eventLogs: ResultsLogEntry[];
+  code: string;
+}
+
+function ResultsOverlay({ outcome, players, eventLogs, code }: ResultsOverlayProps) {
+  const isWon = outcome === "won";
+
+  return (
+    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 md:p-6 overflow-y-auto animate-fade-in font-mono">
+      <div className="scanline-overlay" />
+      <div className={`w-full max-w-3xl bg-[#16161a] border ${
+        isWon ? "border-cyan-primary/50 shadow-[0_0_50px_rgba(91,255,181,0.15)]" : "border-coral-primary/50 shadow-[0_0_50px_rgba(255,115,115,0.15)]"
+      } p-6 md:p-8 relative`}>
+        
+        {/* Frame corner highlights */}
+        <div className={`absolute top-0 left-0 w-6 h-px ${isWon ? "bg-cyan-primary" : "bg-coral-primary"}`} />
+        <div className={`absolute top-0 left-0 w-px h-6 ${isWon ? "bg-cyan-primary" : "bg-coral-primary"}`} />
+        <div className={`absolute bottom-0 right-0 w-6 h-px ${isWon ? "bg-cyan-primary" : "bg-coral-primary"}`} />
+        <div className={`absolute bottom-0 right-0 w-px h-6 ${isWon ? "bg-cyan-primary" : "bg-coral-primary"}`} />
+
+        <div className="text-center space-y-6">
+          <div>
+            <span className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-zinc-950 border ${
+              isWon ? "border-cyan-primary/30 text-cyan-primary" : "border-coral-primary/30 text-coral-primary"
+            }`}>
+              Match Concluded — Room Code: {code}
+            </span>
+          </div>
+
+          <h1 className={`text-3xl md:text-5xl font-extrabold tracking-tighter uppercase ${
+            isWon ? "text-cyan-primary drop-shadow-[0_0_12px_rgba(91,255,181,0.3)]" : "text-coral-primary drop-shadow-[0_0_12px_rgba(255,115,115,0.3)]"
+          }`}>
+            {isWon ? "DEPLOYMENT SUCCESS" : "DEPLOYMENT FAILURE"}
+          </h1>
+
+          <p className="text-xs text-zinc-400 max-w-lg mx-auto font-sans leading-relaxed">
+            {isWon 
+              ? "Congratulations! The team has successfully resolved all tickets, pushed the release build, and bypassed the Micromanager's validation gates."
+              : "Warning: Critical team destabilization. Morale depleted, or player terminal crashed under stress. Sprint aborted."
+            }
+          </p>
+
+          {/* Performance Grid */}
+          <div className="border border-zinc-900 bg-zinc-950/80 p-4 md:p-6 space-y-6 text-left">
+            <div className="flex items-center justify-between border-b border-zinc-900 pb-3">
+              <span className="text-xs uppercase text-zinc-450 font-bold tracking-wider">intern performance stats</span>
+              <span className="text-[10px] text-zinc-650">Metric breakdown</span>
+            </div>
+
+            <div className="space-y-4">
+              {players.map((player) => {
+                // Calculate individual player metrics
+                const solvedCount = eventLogs.filter(
+                  (log) => log.eventType === "puzzle_success" && log.payload?.playerId === player.id
+                ).length;
+                const failedCount = eventLogs.filter(
+                  (log) => log.eventType === "puzzle_fail" && log.payload?.playerId === player.id
+                ).length;
+                const cardsPlayedCount = eventLogs.filter(
+                  (log) => log.eventType === "card_played" && log.payload?.playerId === player.id
+                ).length;
+
+                const roleColors: Record<string, { text: string; bg: string; border: string }> = {
+                  webdev: { text: "text-cyan-primary", bg: "bg-cyan-primary/5", border: "border-cyan-primary/20" },
+                  pm: { text: "text-amber-primary", bg: "bg-amber-primary/5", border: "border-amber-primary/20" },
+                  qa: { text: "text-purple-400", bg: "bg-purple-400/5", border: "border-purple-500/20" },
+                };
+                const classColors = roleColors[player.classId] || { text: "text-zinc-400", bg: "bg-zinc-900", border: "border-zinc-800" };
+
+                return (
+                  <div key={player.id} className="border border-zinc-900 p-3 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#111115]">
+                    {/* Left side: player info */}
+                    <div className="flex items-center gap-3">
+                      <div className={`w-3 h-3 rounded-full ${player.isCrashed ? "bg-coral-primary animate-pulse" : "bg-emerald-500"} `} />
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-bold text-zinc-200">{player.displayName}</span>
+                          {player.isHost && (
+                            <span className="text-[8px] bg-zinc-850 px-1 border border-zinc-800 text-zinc-550 uppercase">Host</span>
+                          )}
+                        </div>
+                        <span className={`text-[10px] uppercase font-bold tracking-wider ${classColors.text}`}>
+                          {player.classId === "webdev" ? "Web Developer" : player.classId === "pm" ? "Product Manager" : "Quality Assurance"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Middle: stats */}
+                    <div className="grid grid-cols-3 gap-2 md:gap-4 text-center">
+                      <div className="px-2 py-1 bg-zinc-950 border border-zinc-900/60 rounded">
+                        <div className="text-[9px] uppercase text-zinc-550">Solved</div>
+                        <div className="text-xs font-extrabold text-cyan-primary">{solvedCount}</div>
+                      </div>
+                      <div className="px-2 py-1 bg-zinc-950 border border-zinc-900/60 rounded">
+                        <div className="text-[9px] uppercase text-zinc-550">Failed</div>
+                        <div className="text-xs font-extrabold text-coral-primary">{failedCount}</div>
+                      </div>
+                      <div className="px-2 py-1 bg-zinc-950 border border-zinc-900/60 rounded">
+                        <div className="text-[9px] uppercase text-zinc-550">Cards</div>
+                        <div className="text-xs font-extrabold text-amber-primary">{cardsPlayedCount}</div>
+                      </div>
+                    </div>
+
+                    {/* Right side: status label */}
+                    <div className="text-right flex items-center md:flex-col justify-between md:justify-center border-t md:border-t-0 pt-2 md:pt-0 border-zinc-900">
+                      <div className="text-[9px] uppercase text-zinc-550 md:block hidden mb-1">Status</div>
+                      <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
+                        player.isCrashed ? "bg-coral-primary/10 border-coral-primary/20 text-coral-primary" : "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                      }`}>
+                        {player.isCrashed ? "CRASHED" : `ACTIVE (${player.hp} HP)`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-4">
+            <Link href="/lobby" className="w-full sm:w-auto px-8 py-3.5 bg-brand-neon hover:bg-brand-neon/90 text-bg-darkest font-extrabold uppercase tracking-widest text-[10px] border border-brand-neon shadow-[0_0_20px_rgba(93,202,165,0.2)] transition-all active:scale-[0.98] text-center">
+              Play Again / Lobby
+            </Link>
+            <Link href="/" className="w-full sm:w-auto px-8 py-3.5 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white uppercase tracking-widest text-[10px] transition-all text-center">
+              Exit to Terminal
+            </Link>
+          </div>
+
+        </div>
+      </div>
     </div>
   );
 }
