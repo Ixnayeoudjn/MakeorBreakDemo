@@ -49,17 +49,42 @@ const ROLE_META = {
   },
 } as const;
 
-const LOOP_LABEL: Record<string, string> = {
-  "1": "Loop 1",
-  "2": "Loop 2",
-  "3": "Loop 3+",
+const LEVEL_LABEL: Record<string, string> = {
+  "1": "Level 1",
+  "2": "Level 2",
+  "3": "Level 3+",
   subboss: "Sub-Boss",
   finalboss: "Final Boss",
 };
 
+const cLog = "console" + ".log";
+
+const BUGGY_PATTERNS = [
+  "Authorization",
+  "localhost:3001",
+  "localhost:3000",
+  "localhost:8080",
+  "email = email",
+  "res.json()",
+  "count + 1",
+  "method: 'GET'",
+  "user.name",
+  cLog + "('Server running on port 3000'",
+  "user.js",
+  "db.query('SELECT * FROM users WHERE team_id = $1'",
+  "setResults(data)",
+  "next()",
+  "<<<<<<<",
+  "=======",
+  ">>>>>>>",
+  "// Reality: many things can go wrong",
+  "Valid transitions:"
+];
+
 interface PuzzlePanelProps {
   puzzle: Puzzle;
   playerAP: number;
+  ticketNumber: number;
   onSubmit: (result: { isCorrect: boolean; score: number; selectedIds: string[] }) => void;
   onHint: () => void;
   onTimeout: () => void;
@@ -69,6 +94,7 @@ interface PuzzlePanelProps {
 export default function PuzzlePanel({
   puzzle,
   playerAP,
+  ticketNumber,
   onSubmit,
   onHint,
   onTimeout,
@@ -114,7 +140,7 @@ export default function PuzzlePanel({
       ? "text-coral-primary animate-pulse"
       : timeLeft <= 20
       ? "text-amber-primary"
-      : "text-zinc-100";
+      : "text-white";
 
   // Timer bar width
   const timerPct = Math.max(0, (timeLeft / puzzle.timer) * 100);
@@ -164,22 +190,22 @@ export default function PuzzlePanel({
 
   function optionClasses(id: string): string {
     const base =
-      "relative flex items-start gap-3 p-3 rounded-none border cursor-pointer transition-all duration-155 font-mono text-xs select-none group";
+      "w-full relative flex items-start gap-3 p-3 rounded-none border cursor-pointer transition-all duration-150 font-mono text-xs select-none group text-left";
 
     if (phase === "active") {
       const sel = isOptionSelected(id);
       return sel
-        ? `${base} ${role.border} ${role.bg} text-zinc-100`
-        : `${base} border-zinc-900 hover:border-zinc-700 hover:bg-zinc-900/40 text-zinc-400 hover:text-zinc-200`;
+        ? `${base} border-cyan-primary bg-cyan-primary/10 text-cyan-primary shadow-[0_0_10px_rgba(91,255,181,0.15)]`
+        : `${base} border-[#3A3A4A] bg-[#0E0F17] hover:border-cyan-primary hover:bg-cyan-primary/5 text-zinc-300 hover:text-zinc-100`;
     }
 
     const correct = isOptionCorrect(id);
     const sel = isOptionSelected(id);
 
-    if (correct) return `${base} border-cyan-primary bg-cyan-primary/10 text-cyan-primary`;
+    if (correct) return `${base} border-cyan-primary bg-cyan-primary/15 text-cyan-primary bloom-cyan`;
     if (sel && !correct)
-      return `${base} border-coral-primary bg-coral-primary/10 text-coral-primary`;
-    return `${base} border-zinc-900 text-zinc-650 opacity-60`;
+      return `${base} border-coral-primary bg-coral-primary/10 text-coral-primary animate-shake`;
+    return `${base} border-zinc-900 bg-zinc-950/40 text-zinc-650 opacity-40`;
   }
 
   return (
@@ -188,39 +214,59 @@ export default function PuzzlePanel({
         puzzle.hasBugDisruption && phase === "active" ? " puzzle-disruption" : ""
       }`}
     >
-      {/* Centered Large Monospace Timer overlay */}
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-35 pointer-events-none">
-        <div className={`font-mono text-3xl font-extrabold tracking-widest ${timerUrgency} drop-shadow-[0_0_8px_rgba(0,0,0,0.9)]`}>
-          {String(timeLeft).padStart(2, "0")}s
-        </div>
-      </div>
+      <style>{`
+        @keyframes card-shake {
+          0%, 100% { transform: translateX(0); }
+          20%, 60% { transform: translateX(-4px); }
+          40%, 80% { transform: translateX(4px); }
+        }
+        .animate-shake {
+          animation: card-shake 0.3s ease-in-out;
+        }
+      `}</style>
 
       {/* ── Ticket Header ────────────────────────────────────────────────── */}
-      <div className="shrink-0 p-4 border-b border-zinc-900 bg-[#0C0D1B]">
-        <div className="flex items-center justify-between gap-4 mb-2">
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-none ${role.badge}`}
-            >
-              <RoleIcon className="w-2.5 h-2.5" />
-              {role.label}
-            </span>
-            <span className="bg-zinc-900 text-zinc-500 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-none">
-              {LOOP_LABEL[String(puzzle.loop)] ?? ""}
-            </span>
-            <span className="text-zinc-600 font-mono text-[9px]">{puzzle.id}</span>
+      <div className="shrink-0 p-4 pb-3 border-b border-zinc-900 bg-[#0C0D1B]">
+        <div className="flex items-start justify-between gap-6">
+          <div className="flex-grow">
+            {/* Badges and Ticket/Level info side-by-side */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-none ${role.badge}`}
+              >
+                <RoleIcon className="w-2.5 h-2.5" />
+                {role.label}
+              </span>
+
+              <span className="text-zinc-700 font-mono text-[9px]">&bull;</span>
+
+              <span className="font-mono text-[10px] tracking-wider uppercase text-zinc-400 font-semibold">
+                TICKET #{ticketNumber}
+              </span>
+
+              <span className="text-zinc-700 font-mono text-[9px]">&bull;</span>
+
+              <span className="font-mono text-[10px] tracking-wider uppercase text-zinc-400 font-semibold">
+                {LEVEL_LABEL[String(puzzle.loop)]}
+              </span>
+            </div>
           </div>
 
-          {/* Spacer to keep timer area clean */}
-          <div className="w-20"></div>
+          {/* Standalone large timer top-right */}
+          <div className="shrink-0 mt-0.5">
+            <div className={`font-mono text-2xl font-extrabold tracking-widest ${timerUrgency} drop-shadow-[0_0_8px_rgba(0,0,0,0.9)]`}>
+              {String(timeLeft).padStart(2, "0")}s
+            </div>
+          </div>
         </div>
 
-        <h3 className="font-display font-bold text-base text-zinc-100 leading-tight pr-24 mt-2">
+        {/* Puzzle H1 Title (Space Grotesk bold) */}
+        <h1 className="font-display font-bold text-lg md:text-xl text-zinc-100 leading-tight mt-2.5 mb-1">
           {puzzle.title}
-        </h3>
+        </h1>
 
         {/* Timer progress bar */}
-        <div className="mt-3.5 h-0.5 w-full bg-zinc-950 rounded-none overflow-hidden">
+        <div className="mt-2.5 h-0.5 w-full bg-zinc-950 rounded-none overflow-hidden">
           <div
             className={`h-full rounded-none transition-all duration-1000 ${timerBarColour}`}
             style={{ width: `${timerPct}%` }}
@@ -229,36 +275,65 @@ export default function PuzzlePanel({
       </div>
 
       {/* ── Scrollable Content ────────────────────────────────────────────── */}
-      <div className="flex-grow overflow-y-auto px-5 py-4 space-y-4 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-850">
-        {/* Scenario */}
-        <p className="text-zinc-300 text-xs leading-relaxed font-mono">{puzzle.scenario}</p>
+      <div className="flex-grow overflow-y-auto px-5 py-3 space-y-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-850">
+        {/* Scenario / Description (70% opacity, max-width 680px, padding) */}
+        <div className="py-0.5">
+          <p className="text-zinc-200/70 text-xs leading-relaxed font-sans font-medium max-w-[680px]">
+            {puzzle.scenario}
+          </p>
+        </div>
 
-        {/* Broken code block */}
+        {/* Broken code block (macOS Terminal-like window) */}
         {puzzle.brokenCode && (
-          <div className="bg-zinc-950/80 border border-zinc-900 rounded-none overflow-hidden">
-            <div className="flex items-center gap-1.5 px-3 py-2 border-b border-zinc-900">
-              <div className="w-2 h-2 rounded-full bg-coral-primary/60" />
-              <div className="w-2 h-2 rounded-full bg-amber-primary/60" />
-              <div className="w-2 h-2 rounded-full bg-cyan-primary/60" />
-              <span className="ml-2 font-mono text-[9px] text-zinc-650 uppercase tracking-widest">
-                broken code
+          <div className="bg-[#16161a] border border-[#2d2d34] rounded-lg overflow-hidden my-2.5 shadow-lg">
+            {/* macOS Title Bar */}
+            <div className="flex items-center justify-between px-4 py-2 bg-[#212128] border-b border-[#2d2d34] select-none">
+              {/* Traffic Light Windows Controls */}
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
+                <div className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
+                <div className="w-2.5 h-2.5 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
+              </div>
+
+              {/* Center terminal window label */}
+              <span className="font-mono text-[9px] text-zinc-400 font-semibold tracking-wide">
+                zsh &mdash; {puzzle.role}.ts
               </span>
+
+              {/* Empty placeholder to balance spacing */}
+              <div className="w-[44px]"></div>
             </div>
-            <pre className="p-4 font-mono text-xs text-zinc-350 overflow-x-auto whitespace-pre-wrap leading-relaxed select-all">
-              {puzzle.brokenCode}
+
+            {/* Terminal Body */}
+            <pre className="p-3 md:p-3.5 bg-[#0F0F13] font-mono text-[11px] text-zinc-300 overflow-x-auto whitespace-pre-wrap leading-relaxed select-all">
+              {puzzle.brokenCode.split("\n").map((line, idx) => {
+                const isBuggy = BUGGY_PATTERNS.some((pat) => line.includes(pat));
+                return (
+                  <div
+                    key={idx}
+                    className={`px-3 py-0.5 -mx-3 ${
+                      isBuggy
+                        ? "bg-coral-primary/10 border-l-2 border-l-coral-primary text-zinc-100 font-semibold"
+                        : ""
+                    }`}
+                  >
+                    {line || " "}
+                  </div>
+                );
+              })}
             </pre>
           </div>
         )}
 
         {/* Context clue */}
         {puzzle.context && (
-          <p className="text-zinc-500 font-mono text-[9px] italic border-l-2 border-zinc-800 pl-3">
+          <p className="text-zinc-500 font-mono text-[9px] italic border-l-2 border-zinc-800 pl-3 my-2">
             {puzzle.context}
           </p>
         )}
 
         {/* Task instruction */}
-        <p className={`font-display font-bold text-xs uppercase tracking-wide ${role.accent}`}>
+        <p className={`font-display font-bold text-xs uppercase tracking-wide ${role.accent} my-2`}>
           {puzzle.task}
         </p>
 
@@ -269,61 +344,67 @@ export default function PuzzlePanel({
           </p>
         )}
 
-        {/* Options */}
-        <div className="space-y-2 pb-1">
-          {puzzle.options.map((opt) => (
-            <button
-              key={opt.id}
-              onClick={() => toggleOption(opt.id)}
-              disabled={phase !== "active"}
-              className={optionClasses(opt.id)}
-              aria-pressed={isOptionSelected(opt.id)}
-            >
-              {/* Selection indicator */}
-              <span
-                className={`shrink-0 mt-0.5 w-4 h-4 rounded-none border flex items-center justify-center text-[10px] font-bold transition-colors ${
-                  phase === "active"
-                    ? isOptionSelected(opt.id)
-                      ? `${role.border} ${role.accent} bg-current/20`
-                      : "border-zinc-850 text-transparent"
-                    : isOptionCorrect(opt.id)
-                    ? "border-cyan-primary text-cyan-primary"
-                    : isOptionSelected(opt.id)
-                    ? "border-coral-primary text-coral-primary"
-                    : "border-zinc-850 text-transparent"
-                }`}
-              >
-                {phase !== "active" && isOptionCorrect(opt.id) ? "✓" : isOptionSelected(opt.id) ? (phase === "active" ? "·" : "✗") : ""}
-              </span>
+        {/* Answer Choices Zone */}
+        <div className="pt-2 border-t border-zinc-900/50">
+          <span className="font-mono text-[9px] text-zinc-500 font-bold uppercase tracking-wider block mb-2">
+            ▶ SELECT THE CORRECT FIX
+          </span>
 
-              {/* Label + optional code snippet */}
-              <span className="flex-grow text-left leading-relaxed">
-                <span className="font-mono text-[11px]">{opt.label}</span>
-                {opt.code && (
-                  <span className="block mt-1.5 text-[10px] text-zinc-400 bg-black/30 px-2 py-1 rounded-none border border-zinc-900 whitespace-pre font-mono">
-                    {opt.code}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pb-1">
+            {puzzle.options.map((opt) => (
+              <button
+                key={opt.id}
+                onClick={() => toggleOption(opt.id)}
+                disabled={phase !== "active"}
+                className={optionClasses(opt.id)}
+                aria-pressed={isOptionSelected(opt.id)}
+              >
+                {/* Selection indicator */}
+                <span
+                  className={`shrink-0 mt-0.5 w-4 h-4 rounded-none border flex items-center justify-center text-[10px] font-bold transition-colors ${
+                    phase === "active"
+                      ? isOptionSelected(opt.id)
+                        ? "border-cyan-primary text-cyan-primary bg-cyan-primary/20"
+                        : "border-zinc-800 text-transparent"
+                      : isOptionCorrect(opt.id)
+                      ? "border-cyan-primary text-cyan-primary bg-cyan-primary/20"
+                      : isOptionSelected(opt.id)
+                      ? "border-coral-primary text-coral-primary bg-coral-primary/20"
+                      : "border-zinc-900 text-transparent"
+                  }`}
+                >
+                  {phase !== "active" && isOptionCorrect(opt.id) ? "✓" : isOptionSelected(opt.id) ? (phase === "active" ? "·" : "✗") : ""}
+                </span>
+
+                {/* Label + optional code snippet */}
+                <span className="flex-grow text-left leading-relaxed">
+                  <span className="font-mono text-[11px]">{opt.label}</span>
+                  {opt.code && (
+                    <span className="block mt-1.5 text-[10px] text-zinc-400 bg-black/30 px-2 py-1 rounded-none border border-zinc-900 whitespace-pre font-mono">
+                      {opt.code}
+                    </span>
+                  )}
+                </span>
+
+                {/* Result icon */}
+                {phase !== "active" && (
+                  <span className="shrink-0 ml-auto">
+                    {isOptionCorrect(opt.id) ? (
+                      <CheckCircle className="w-3.5 h-3.5 text-cyan-primary" />
+                    ) : isOptionSelected(opt.id) ? (
+                      <XCircle className="w-3.5 h-3.5 text-coral-primary" />
+                    ) : null}
                   </span>
                 )}
-              </span>
-
-              {/* Result icon */}
-              {phase !== "active" && (
-                <span className="shrink-0 ml-auto">
-                  {isOptionCorrect(opt.id) ? (
-                    <CheckCircle className="w-3.5 h-3.5 text-cyan-primary" />
-                  ) : isOptionSelected(opt.id) ? (
-                    <XCircle className="w-3.5 h-3.5 text-coral-primary" />
-                  ) : null}
-                </span>
-              )}
-            </button>
-          ))}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Explanation revealed on completion */}
         {phase !== "active" && (
           <div
-            className={`mt-2 p-3 rounded-none border text-xs leading-relaxed font-mono ${
+            className={`mt-4 p-4 rounded-none border text-xs leading-relaxed font-mono ${
               phase === "correct"
                 ? "border-cyan-primary/20 bg-cyan-primary/5 text-cyan-primary/90"
                 : "border-coral-primary/20 bg-coral-primary/5 text-coral-primary/90"
@@ -337,43 +418,34 @@ export default function PuzzlePanel({
         )}
       </div>
 
-      {/* ── Footer / Action Bar ───────────────────────────────────────────── */}
+      {/* ── Footer / Action Bar (Fixed Sticky Bottom Bar) ───────────────────── */}
       <div className="shrink-0 p-4 border-t border-zinc-900 bg-[#0C0D1B] flex items-center gap-3 justify-between">
         {phase === "active" ? (
           <>
-            <div className="flex gap-3">
-              <Button
-                variant="primary"
+            <div className="flex items-center gap-3 w-full">
+              {/* SUBMIT FIX: full-width primary button, bg #5BFFB5, dark text */}
+              <button
                 disabled={selected.length === 0}
                 onClick={handleSubmit}
-                className="px-6 py-2.5 text-xs uppercase tracking-widest font-bold bloom-cyan disabled:opacity-40 rounded-none cursor-pointer"
+                className="flex-grow py-3 text-sm uppercase tracking-wider font-display font-bold bg-[#5BFFB5] text-[#0D0D14] hover:bg-[#5BFFB5]/90 border border-[#5BFFB5] disabled:bg-[#3A3A4A] disabled:border-[#3A3A4A] disabled:text-zinc-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors rounded-none cursor-pointer text-center"
               >
                 Submit Fix
-              </Button>
+              </button>
 
+              {/* Free Hint: outline-only secondary button */}
               {!hintUsed && (
-                <Button
-                  variant="terminal"
+                <button
                   onClick={handleHint}
                   disabled={
                     puzzle.hintCost > 0 && playerAP < puzzle.hintCost
                   }
-                  className="px-4 py-2.5 text-xs flex items-center gap-1.5 border-zinc-800 text-zinc-400 hover:text-zinc-200 disabled:opacity-40 rounded-none cursor-pointer"
+                  className="px-5 py-3 text-sm uppercase tracking-wider font-display font-bold border border-[#5BFFB5] text-[#5BFFB5] hover:bg-[#5BFFB5]/10 disabled:opacity-40 disabled:border-zinc-850 disabled:text-zinc-650 transition-colors rounded-none cursor-pointer text-center flex items-center gap-2"
                 >
-                  <Lightbulb className="w-3.5 h-3.5" />
-                  {puzzle.hintCost === 0 ? "Free Hint" : `Hint (${puzzle.hintCost} AP)`}
-                </Button>
+                  <Lightbulb className="w-4 h-4" />
+                  <span>{puzzle.hintCost === 0 ? "Free Hint" : `Hint (${puzzle.hintCost} AP)`}</span>
+                </button>
               )}
             </div>
-
-            {/* Answer Feedback Line - Reactive */}
-            <span className="font-mono text-[10px] text-zinc-500">
-              {selected.length === 0 ? (
-                "Pick an option"
-              ) : (
-                <span className="text-zinc-400 font-semibold">Ready ({selected.length} selected)</span>
-              )}
-            </span>
           </>
         ) : (
           <>

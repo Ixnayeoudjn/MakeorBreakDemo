@@ -138,6 +138,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
               key={currentPuzzle.id}
               puzzle={currentPuzzle}
               playerAP={mainPlayer.ap}
+              ticketNumber={seenIds.length + 1}
               onSubmit={handleSubmit}
               onHint={handleHint}
               onTimeout={handleTimeout}

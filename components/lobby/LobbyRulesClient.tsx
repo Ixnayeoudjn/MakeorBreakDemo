@@ -90,7 +90,7 @@ export default function LobbyRulesClient() {
           {activeRulesTab === "flow" && (
             <div className="space-y-4">
               <div className="border border-zinc-800 p-4">
-                <span className="text-brand-neon font-bold block mb-3">▶ SPRINT LOOP SEQUENCE</span>
+                <span className="text-brand-neon font-bold block mb-3">▶ SPRINT LEVEL SEQUENCE</span>
                 <div className="space-y-2">
                   <p className="flex gap-2">
                     <span className="text-brand-neon font-bold shrink-0">STEP 1:</span>
