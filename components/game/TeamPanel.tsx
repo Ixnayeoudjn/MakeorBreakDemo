@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Sprite } from "@/components/character/Sprite";
+import AnimatedSprite from "@/components/character/AnimatedSprite";
 import { Player } from "@/lib/game/types";
 import { Layers } from "lucide-react";
 
@@ -71,11 +71,12 @@ function TeammateRow({ mate, onPlayCard }: TeammateRowProps) {
       {/* Left side: Portrait + HP Bar */}
       <div className="flex flex-col items-center">
         <div
-          className={`w-14 h-14 bg-[#0D0D14]/80 flex items-center justify-center overflow-hidden transition-all duration-300 relative ${
+          className={`w-14 h-14 flex items-center justify-center overflow-hidden transition-all duration-300 relative border border-white/10 ${
             damageAnim ? "portrait-react-damage" : ""
           } ${glowAnim ? "portrait-react-glow" : ""}`}
+          style={{ backgroundColor: mate.avatarColor || "#5DCAA5" }}
         >
-          <Sprite classId={mate.classId} animationState="idle" size="sm" />
+          <AnimatedSprite classId={mate.classId} alt={mate.displayName} transparentBg />
         </div>
         {/* Thin HP Bar directly below portrait */}
         <div className="w-14 h-1 bg-zinc-950 rounded-none overflow-hidden mt-1.5">
