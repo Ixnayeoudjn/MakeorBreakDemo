@@ -3,81 +3,134 @@
 import { useState, useRef, useEffect } from "react";
 import { Terminal } from "lucide-react";
 
-export default function EventLogPanel() {
+interface LogEntry {
+  id: string;
+  eventType: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+
+interface EventLogPanelProps {
+  logs?: LogEntry[];
+}
+
+// Maps server eventType → visual type and human-readable text
+function formatLog(entry: LogEntry): { text: string; type: "normal" | "warning" | "error" } {
+  const p = entry.payload as Record<string, string | number | boolean | null>;
+  switch (entry.eventType) {
+    case "match_started":
+      return {
+        text: `Match started — ${p.playerCount ?? "?"} interns deployed.`,
+        type: "normal",
+      };
+    case "puzzle_success":
+      return {
+        text: `${p.playerName ?? "Player"} committed fix — +${
+          typeof p.sprintProgress === "number" ? "velocity updated" : ""
+        } Sprint ${p.sprintProgress ?? ""}%`,
+        type: "normal",
+      };
+    case "puzzle_fail":
+      return {
+        text: `${p.playerName ?? "Player"} commit rejected — persistence failure.`,
+        type: "error",
+      };
+    case "card_played":
+      return {
+        text: p.targetName
+          ? `${p.playerName} played [${p.cardName}] on ${p.targetName}.`
+          : `${p.playerName} played [${p.cardName}].`,
+        type: "warning",
+      };
+    default:
+      return { text: JSON.stringify(p).slice(0, 80), type: "normal" };
+  }
+}
+
+export default function EventLogPanel({ logs = [] }: EventLogPanelProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [inputText, setInputText] = useState("");
   const logContainerRef = useRef<HTMLDivElement>(null);
 
-  const [logs, setLogs] = useState([
-    { id: 1, text: "QA successfully resolved test suite anomalies.", type: "normal", timestamp: "13:14:02" },
-    { id: 2, text: "PM executed Sprint Capacity Shield.", type: "normal", timestamp: "13:14:10" },
-    { id: 3, text: "Micromanager triggered 'Scope Creep' attack.", type: "warning", timestamp: "13:14:25" },
-    { id: 4, text: "Anomaly detected in client render pipeline.", type: "error", timestamp: "13:15:02" },
-  ]);
+  // Local chat messages appended on top of server logs
+  const [chatMessages, setChatMessages] = useState<
+    { id: string; text: string; type: "normal"; timestamp: string }[]
+  >([]);
 
-  // Scroll terminal logs to bottom when updated
+  // Format server logs into display entries
+  const serverLogEntries = logs.map((entry) => {
+    const { text, type } = formatLog(entry);
+    const time = new Date(entry.createdAt).toTimeString().split(" ")[0];
+    return { id: entry.id, text, type, timestamp: time };
+  });
+
+  // Merge server logs + chat, sorted by timestamp (chat always at end)
+  const allLogs = [...serverLogEntries, ...chatMessages];
+  const lastTwoLogs = allLogs.slice(-2);
+
+  // Scroll terminal to bottom when logs update
   useEffect(() => {
     if (logContainerRef.current) {
       logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
     }
-  }, [logs, isOpen]);
+  }, [logs, chatMessages, isOpen]);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim()) return;
 
     const now = new Date();
-    const timeStr = now.toTimeString().split(" ")[0];
-
-    setLogs((prev) => [
+    setChatMessages((prev) => [
       ...prev,
       {
-        id: prev.length + 1,
+        id: `chat-${Date.now()}`,
         text: `[You]: ${inputText}`,
         type: "normal",
-        timestamp: timeStr,
+        timestamp: now.toTimeString().split(" ")[0],
       },
     ]);
     setInputText("");
   };
 
-  const lastTwoLogs = logs.slice(-2);
-
   return (
     <>
-      {/* 2-line ambient log strip (always visible, no box border) */}
+      {/* 2-line ambient log strip (always visible) */}
       <div className="fixed bottom-0 left-0 right-0 h-14 bg-[#0D0D14]/90 backdrop-blur-md px-6 flex items-center justify-between z-40 border-t border-zinc-900/30">
         <div className="flex flex-col justify-center font-mono text-[10px] text-zinc-500 leading-normal select-none">
-          {lastTwoLogs.map((log) => (
-            <div key={log.id} className="flex gap-2">
-              <span className="text-zinc-650">[{log.timestamp}]</span>
-              <span
-                className={
-                  log.type === "error"
-                    ? "text-coral-primary"
-                    : log.type === "warning"
-                    ? "text-amber-primary"
-                    : "text-cyan-primary"
-                }
-              >
-                &gt;
-              </span>
-              <span
-                className={
-                  log.type === "error"
-                    ? "text-coral-primary font-bold"
-                    : log.type === "warning"
-                    ? "text-amber-primary"
-                    : "text-zinc-400"
-                }
-              >
-                {log.text}
-              </span>
-            </div>
-          ))}
+          {allLogs.length === 0 ? (
+            <span className="text-zinc-700 italic">Awaiting workspace events...</span>
+          ) : (
+            lastTwoLogs.map((log) => (
+              <div key={log.id} className="flex gap-2">
+                <span className="text-zinc-650">[{log.timestamp}]</span>
+                <span
+                  className={
+                    log.type === "error"
+                      ? "text-coral-primary"
+                      : log.type === "warning"
+                      ? "text-amber-primary"
+                      : "text-cyan-primary"
+                  }
+                >
+                  &gt;
+                </span>
+                <span
+                  className={
+                    log.type === "error"
+                      ? "text-coral-primary font-bold"
+                      : log.type === "warning"
+                      ? "text-amber-primary"
+                      : "text-zinc-400"
+                  }
+                >
+                  {log.text}
+                </span>
+              </div>
+            ))
+          )}
         </div>
 
-        {/* Floating Terminal Button */}
+        {/* Terminal toggle button */}
         <button
           onClick={() => setIsOpen(!isOpen)}
           className={`p-2.5 bg-zinc-950 border transition-all cursor-pointer ${
@@ -93,7 +146,7 @@ export default function EventLogPanel() {
 
       {/* Slide-up Logs + Chat Overlay */}
       {isOpen && (
-        <div className="fixed bottom-16 right-4 w-96 h-80 bg-[#0D0D14] border border-zinc-850 shadow-2xl z-50 flex flex-col p-3 animate-none">
+        <div className="fixed bottom-16 right-4 w-96 h-80 bg-[#0D0D14] border border-zinc-850 shadow-2xl z-50 flex flex-col p-3">
           {/* Header */}
           <div className="flex justify-between items-center pb-2 border-b border-zinc-900 mb-2 select-none">
             <span className="font-display text-[9px] uppercase font-bold tracking-widest text-zinc-400 flex items-center gap-1.5">
@@ -113,36 +166,40 @@ export default function EventLogPanel() {
             ref={logContainerRef}
             className="flex-grow overflow-y-auto space-y-2 font-mono text-[10px] bg-zinc-950/80 p-3 mb-2 border border-zinc-900 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-800"
           >
-            {logs.map((log) => (
-              <div key={log.id} className="flex space-x-2 text-zinc-400">
-                <span className="text-zinc-650">[{log.timestamp}]</span>
-                <span
-                  className={
-                    log.type === "error"
-                      ? "text-coral-primary animate-pulse"
-                      : log.type === "warning"
-                      ? "text-amber-primary"
-                      : "text-cyan-primary"
-                  }
-                >
-                  &gt;
-                </span>
-                <span
-                  className={
-                    log.type === "error"
-                      ? "text-coral-primary font-bold"
-                      : log.type === "warning"
-                      ? "text-amber-primary font-medium"
-                      : "text-zinc-300"
-                  }
-                >
-                  {log.text}
-                </span>
-              </div>
-            ))}
+            {allLogs.length === 0 ? (
+              <p className="text-zinc-700 italic text-center mt-4">No events yet.</p>
+            ) : (
+              allLogs.map((log) => (
+                <div key={log.id} className="flex space-x-2 text-zinc-400">
+                  <span className="text-zinc-650">[{log.timestamp}]</span>
+                  <span
+                    className={
+                      log.type === "error"
+                        ? "text-coral-primary animate-pulse"
+                        : log.type === "warning"
+                        ? "text-amber-primary"
+                        : "text-cyan-primary"
+                    }
+                  >
+                    &gt;
+                  </span>
+                  <span
+                    className={
+                      log.type === "error"
+                        ? "text-coral-primary font-bold"
+                        : log.type === "warning"
+                        ? "text-amber-primary font-medium"
+                        : "text-zinc-300"
+                    }
+                  >
+                    {log.text}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
 
-          {/* Message Form */}
+          {/* Chat Form */}
           <form onSubmit={handleSendMessage} className="flex gap-2">
             <input
               type="text"

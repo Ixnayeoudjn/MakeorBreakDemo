@@ -1,17 +1,45 @@
+"use client";
+
 import { create } from "zustand";
 import { GameState, Player } from "@/lib/game/types";
 import { resolveTurn, getZone, dealCardHand } from "@/lib/game/engine";
+
+interface EventLogEntry {
+  id: string;
+  eventType: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
 
 interface LocalGameState {
   gameState: GameState | null;
   players: Player[];
   activePlayerId: string | null;
-  
+  eventLogs: EventLogEntry[];
+
   setGameState: (state: GameState) => void;
   setPlayers: (players: Player[]) => void;
   setActivePlayerId: (id: string | null) => void;
 
-  // Local Match Actions
+  // Real multiplayer hydration — called once on match start / on reconnect
+  hydrateFromServer: (
+    gameState: GameState,
+    players: Player[],
+    activePlayerId: string
+  ) => void;
+
+  // Called by useGameState hook whenever Pusher fires game-state-updated
+  applyServerUpdate: (
+    gameState: GameState | null,
+    players: Player[],
+    activePlayerId: string | null,
+    newEventLog?: EventLogEntry | null
+  ) => void;
+
+  // Append a single event log entry (used by EventLogPanel)
+  appendEventLog: (entry: EventLogEntry) => void;
+
+  // Local Match Actions (kept for solo/offline fallback)
   initMatch: (currentPlayerClass: string) => void;
   applyPuzzleResult: (success: boolean) => void;
   playCard: (playerId: string, cardId: string) => void;
@@ -22,13 +50,36 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
   gameState: null,
   players: [],
   activePlayerId: null,
+  eventLogs: [],
 
   setGameState: (state) => set({ gameState: state }),
   setPlayers: (players) => set({ players }),
   setActivePlayerId: (id) => set({ activePlayerId: id }),
 
+  // ─── Real Multiplayer Hydration ────────────────────────────────────────────
+
+  hydrateFromServer: (gameState, players, activePlayerId) => {
+    set({ gameState, players, activePlayerId });
+  },
+
+  applyServerUpdate: (gameState, players, activePlayerId, newEventLog) => {
+    set((prev) => ({
+      gameState: gameState ?? prev.gameState,
+      players: players.length > 0 ? players : prev.players,
+      activePlayerId: activePlayerId ?? prev.activePlayerId,
+      eventLogs: newEventLog
+        ? [...prev.eventLogs, newEventLog]
+        : prev.eventLogs,
+    }));
+  },
+
+  appendEventLog: (entry) => {
+    set((prev) => ({ eventLogs: [...prev.eventLogs, entry] }));
+  },
+
+  // ─── Solo / Offline Fallback ───────────────────────────────────────────────
+
   initMatch: (currentPlayerClass) => {
-    // Generate main player
     const mainPlayer: Player = {
       id: "player-1",
       roomId: "local-room",
@@ -45,7 +96,6 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
       joinedAt: new Date().toISOString(),
     };
 
-    // Add teammates (PM/QA/WebDev depending on selected class)
     const teammates: Player[] = [];
     const classesList = ["webdev", "pm", "qa"];
     let idx = 2;
@@ -90,6 +140,7 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
       gameState: initialGameState,
       players: initialPlayers,
       activePlayerId: "player-1",
+      eventLogs: [],
     });
   },
 
@@ -112,7 +163,6 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
       players: nextPlayers,
     });
 
-    // Draw new cards if zone transitions
     if (prevZone !== nextZone) {
       get().drawCardsForZone();
     }

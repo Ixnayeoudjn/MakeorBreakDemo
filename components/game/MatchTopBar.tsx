@@ -10,15 +10,46 @@ interface MatchTopBarProps {
 
 export default function MatchTopBar({ code }: MatchTopBarProps) {
   const gameState = useGameStore((state) => state.gameState);
+  const players = useGameStore((state) => state.players);
+  const activePlayerId = useGameStore((state) => state.activePlayerId);
 
   const bossHp = gameState ? gameState.bossHp : 100;
   const sprintProgress = gameState ? gameState.sprintProgress : 0;
 
-  // Premium ticking timer in Row 1
-  const [timeLeft, setTimeLeft] = useState(522); // Start at 08:42
+  // ── Global deadline timer ─────────────────────────────────────────────────
+  const [timeLeft, setTimeLeft] = useState<number>(() => {
+    // Derive from gameState if available
+    if (gameState?.globalTimerEndsAt) {
+      return Math.max(
+        0,
+        Math.floor((new Date(gameState.globalTimerEndsAt).getTime() - Date.now()) / 1000)
+      );
+    }
+    return 522; // fallback: 8:42 (cosmetic, pre-match)
+  });
+
+  // Recalculate when gameState changes (hydration / reconnect)
+  useEffect(() => {
+    if (gameState?.globalTimerEndsAt) {
+      const remaining = Math.max(
+        0,
+        Math.floor((new Date(gameState.globalTimerEndsAt).getTime() - Date.now()) / 1000)
+      );
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTimeLeft(remaining);
+    }
+  }, [gameState?.globalTimerEndsAt]);
+
+  // Tick every second
   useEffect(() => {
     const interval = setInterval(() => {
-      setTimeLeft((t) => (t > 0 ? t - 1 : 0));
+      setTimeLeft((t) => {
+        if (t <= 0) {
+          clearInterval(interval);
+          return 0;
+        }
+        return t - 1;
+      });
     }, 1000);
     return () => clearInterval(interval);
   }, []);
@@ -28,6 +59,13 @@ export default function MatchTopBar({ code }: MatchTopBarProps) {
     const s = secs % 60;
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
+
+  const isDeadlineUrgent = timeLeft > 0 && timeLeft <= 120; // last 2 minutes
+  const isDeadlineExpired = timeLeft === 0;
+
+  // Active player display name for the HUD
+  const activePlayer = players.find((p) => p.id === activePlayerId);
+  const activePlayerName = activePlayer?.displayName ?? null;
 
   return (
     <header className="fixed top-0 left-0 w-full z-50 flex flex-col bg-[#0D0D14] border-b border-zinc-800 ambient-zone-1-gradient">
@@ -44,11 +82,27 @@ export default function MatchTopBar({ code }: MatchTopBarProps) {
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>Threat: Micromanager</span>
           </div>
+          {activePlayerName && (
+            <>
+              <span className="text-zinc-750">|</span>
+              <span className="text-amber-primary font-bold text-[10px] uppercase tracking-wider">
+                ON DECK: {activePlayerName}
+              </span>
+            </>
+          )}
         </div>
 
-        {/* Large monospace right-aligned timer */}
-        <div className="font-mono text-2xl text-zinc-100 font-bold tracking-widest">
-          {formatTime(timeLeft)}
+        {/* Global deadline timer */}
+        <div
+          className={`font-mono text-2xl font-bold tracking-widest ${
+            isDeadlineExpired
+              ? "text-coral-primary animate-pulse"
+              : isDeadlineUrgent
+              ? "text-amber-primary animate-pulse"
+              : "text-zinc-100"
+          }`}
+        >
+          {isDeadlineExpired ? "00:00" : formatTime(timeLeft)}
         </div>
       </div>
 
@@ -81,7 +135,7 @@ export default function MatchTopBar({ code }: MatchTopBarProps) {
             SPRINT GAUGE
           </span>
           <div className="flex-grow h-2.5 bg-zinc-950 border border-zinc-850 relative overflow-hidden">
-            {/* Thresholds */}
+            {/* Zone thresholds */}
             <div
               className="absolute left-1/2 top-0 h-full w-[1.5px] bg-amber-primary z-10"
               title="ESCALATION THRESHOLD"

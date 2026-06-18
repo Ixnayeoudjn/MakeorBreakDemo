@@ -19,6 +19,18 @@ export const REVIVE_HP_COLDBOOT = 25;
 export const REVIVE_HP_WARMBOOT = 50;
 export const MAX_PLAYER_PER_ROOM = 3;
 
+// Global match deadline: 15 minutes from match start
+export const GLOBAL_MATCH_DURATION_MS = 15 * 60 * 1000;
+
+// Cards that affect other players — must go through the server's play-card route
+// Self-only cards (AP boost, self-defense) can stay client-local
+export const CROSS_PLAYER_CARD_IDS: string[] = [
+  "wd-card-5", // API Reroute: transfers 1 AP to a teammate
+  "wd-card-6", // Surge Recovery: restores 15 HP to a teammate
+  "pm-card-5", // Immovable Deadline: grants timer extension to Target-Locked player
+  "qa-card-3", // Cryo Patch: stabilizes a crashed teammate
+];
+
 export type ZoneKey = "level1" | "level2" | "subboss" | "level3" | "finalboss";
 
 export interface ZoneRule {

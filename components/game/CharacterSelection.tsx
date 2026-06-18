@@ -80,15 +80,20 @@ export default function CharacterSelection() {
 
     const pusher = getPusherClient();
     const channelName = `room-${code}`;
+    // Subscribe or reuse the existing channel — do NOT unsubscribe in cleanup
+    // because useRoom owns the channel lifecycle for player-updated events
     const channel = pusher.subscribe(channelName);
 
-    channel.bind("match-started", () => {
+    const onMatchStarted = () => {
       router.push(`/game?code=${code}&class=${selectedClass}`);
-    });
+    };
+
+    channel.bind("match-started", onMatchStarted);
 
     return () => {
-      channel.unbind("match-started");
-      pusher.unsubscribe(channelName);
+      // Only unbind THIS specific handler — never unsubscribe the channel here
+      // useRoom will clean it up when the component unmounts
+      channel.unbind("match-started", onMatchStarted);
     };
   }, [code, selectedClass, lockedIn, router]);
 

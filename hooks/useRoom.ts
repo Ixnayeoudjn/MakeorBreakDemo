@@ -53,21 +53,26 @@ export function useRoom(roomCode: string) {
     const channelName = `room-${roomCode}`;
     const channel = pusher.subscribe(channelName);
 
-    // Listen for player-joined event
-    channel.bind("player-joined", (data: { player: Player }) => {
+    // Named handlers so we can unbind precisely
+    const onPlayerJoined = (data: { player: Player }) => {
       setPlayers((prev) => {
         // Prevent duplicate player records
         if (prev.some((p) => p.id === data.player.id)) return prev;
         return [...prev, data.player];
       });
-    });
+    };
 
-    // Listen for player-updated event
-    channel.bind("player-updated", (data: { player: Player }) => {
+    const onPlayerUpdated = (data: { player: Player }) => {
       setPlayers((prev) => {
         return prev.map((p) => (p.id === data.player.id ? data.player : p));
       });
-    });
+    };
+
+    // Listen for player-joined event
+    channel.bind("player-joined", onPlayerJoined);
+
+    // Listen for player-updated event (class selection, HP/AP changes, etc.)
+    channel.bind("player-updated", onPlayerUpdated);
 
     // Add a polling fallback interval every 2.5 seconds
     const pollInterval = setInterval(() => {
@@ -77,8 +82,8 @@ export function useRoom(roomCode: string) {
     return () => {
       clearTimeout(timer);
       clearInterval(pollInterval);
-      channel.unbind("player-joined");
-      channel.unbind("player-updated");
+      channel.unbind("player-joined", onPlayerJoined);
+      channel.unbind("player-updated", onPlayerUpdated);
       pusher.unsubscribe(channelName);
     };
   }, [roomCode, fetchRoster]);
