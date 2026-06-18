@@ -6,7 +6,7 @@ import Registry from "../ui/Registry";
 import { AnimatedGrid } from "../ui/AnimateGrid";
 import { useRoom } from "@/hooks/useRoom";
 import { getPusherClient } from "@/lib/pusher/client";
-import { classes } from "@/lib/game/characters";
+
 
 export default function CharacterSelection() {
   const searchParams = useSearchParams();
@@ -36,11 +36,43 @@ export default function CharacterSelection() {
 
   // Track which classes have been locked in by OTHER players in this room
   const takenClasses = players
-    .filter((p) => p.classId !== "unassigned" && p.sessionToken !== sessionToken)
+    .filter((p) => p.classId !== "unassigned" && p.sessionToken?.toLowerCase() !== sessionToken?.toLowerCase())
     .map((p) => p.classId);
 
   // Check if everyone has chosen/locked a class
   const allPlayersLocked = players.length > 0 && players.every((p) => p.classId !== "unassigned");
+
+  // Handle temporary select click (sync to DB immediately)
+  const handleSelectClass = async (classId: string) => {
+    if (lockedIn || !sessionToken) return;
+
+    try {
+      setSelectedClass(classId);
+      setError(null);
+
+      const res = await fetch(`/api/room/${code}/select-class`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionToken,
+          classId,
+        }),
+      });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || "Failed to select role.");
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "Error selecting role");
+    }
+  };
+
+  // If my selected class is taken by someone else in real-time, clear my selection during render phase
+  if (selectedClass && takenClasses.includes(selectedClass)) {
+    setSelectedClass(null);
+  }
 
   // Listen for match-started event via Pusher (to redirect guest players)
   useEffect(() => {
@@ -67,26 +99,13 @@ export default function CharacterSelection() {
     }
   }, [room, code, selectedClass, lockedIn, router]);
 
-  // Handle locking in the selected class
+  // Handle locking in the selected class (set local lockedIn state)
   const handleLockIn = async () => {
     if (!selectedClass || !sessionToken) return;
 
     try {
       setLoading(true);
       setError(null);
-
-      const res = await fetch(`/api/room/${code}/select-class`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessionToken,
-          classId: selectedClass,
-        }),
-      });
-
-      if (!res.ok) {
-        throw new Error(await res.text() || "Failed to lock in class.");
-      }
 
       setLockedIn(true);
 
@@ -97,7 +116,8 @@ export default function CharacterSelection() {
       }
     } catch (err) {
       console.error(err);
-      setError(err instanceof Error ? err.message : "Error selecting class");
+      setError(err instanceof Error ? err.message : "Error locking class");
+      setLockedIn(false);
     } finally {
       setLoading(false);
     }
@@ -132,27 +152,69 @@ export default function CharacterSelection() {
       <AnimatedGrid />
       <div className="relative z-20 max-w-7xl mx-auto w-full">
         {/* Header Section */}
-        <section className="mb-8 border-l-4 border-brand-neon pl-8 flex justify-between items-end flex-wrap gap-4 font-mono">
+        <div className="flex justify-between items-end border-b border-zinc-800 pb-4 flex-wrap gap-4 font-mono mb-8">
           <div>
-            <h1 className="text-4xl font-extrabold uppercase tracking-tighter text-brand-neon mb-1">
-              CLASS & LOADOUT SELECTION
+            <h1 className="text-2xl font-bold text-brand-neon uppercase tracking-tight">
+              CHOOSE YOUR ROLE
             </h1>
-            <p className="text-zinc-400 text-xs">
-              {isSolo ? "SOLO SPRINT SIMULATION" : `SQUAD LOADOUT LOBBY // SPRINT CODE: ${code}`}
+            <p className="text-xs text-zinc-550 mt-1">
+              {isSolo ? "SOLO SPRINT TRIALS" : `SQUAD LOADOUT LOBBY // SPRINT CODE: ${code}`}
             </p>
           </div>
-          <div className="flex gap-4 items-center">
-            {/* Live picker status bar */}
+          <div className="flex gap-3">
             {!isSolo && (
-              <div className="bg-panel-dark px-4 py-2 border border-zinc-800 rounded-sm text-xs flex gap-4">
-                <span className="text-zinc-550">Committed interns:</span>
-                <span className="text-brand-neon font-bold">
+              <div className="bg-panel-dark px-3 py-2 border border-zinc-805 flex items-center gap-2">
+                <span className="text-xs text-zinc-550 uppercase">COMMITTED:</span>
+                <span className="text-xs text-brand-neon font-bold">
                   {players.filter((p) => p.classId !== "unassigned").length} / {players.length}
                 </span>
               </div>
             )}
+            <div className="flex items-center">
+              {!lockedIn ? (
+                <button
+                  onClick={handleLockIn}
+                  disabled={!selectedClass || loading}
+                  className={`px-4 py-2 font-bold uppercase text-xs tracking-wider transition-all duration-300 border rounded-sm cursor-pointer ${
+                    selectedClass && !loading
+                      ? "bg-brand-neon text-bg-darkest border-brand-neon hover:bg-brand-neon/90 shadow-[0_0_15px_rgba(93,202,165,0.2)]"
+                      : "bg-zinc-950 border-zinc-850 text-zinc-650 cursor-not-allowed"
+                  }`}
+                >
+                  {loading ? "SECURING..." : "LOCK IN ROLE"}
+                </button>
+              ) : (
+                <>
+                  {isSolo ? (
+                    <div className="bg-panel-dark px-3 py-2 border border-brand-neon/30 text-xs text-brand-neon font-bold uppercase tracking-wider">
+                      ✓ SECURED
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      {isHost ? (
+                        <button
+                          onClick={handleStartGame}
+                          disabled={!allPlayersLocked || loading}
+                          className={`px-4 py-2 font-bold uppercase text-xs tracking-wider transition-all duration-300 border rounded-sm cursor-pointer ${
+                            allPlayersLocked && !loading
+                              ? "bg-brand-neon text-bg-darkest border-brand-neon hover:bg-brand-neon/90 shadow-[0_0_15px_rgba(93,202,165,0.2)]"
+                              : "bg-zinc-950 border-zinc-850 text-zinc-600 cursor-not-allowed animate-pulse"
+                          }`}
+                        >
+                          {loading ? "STARTING..." : allPlayersLocked ? "LAUNCH SPRINT" : "AWAITING SQUAD"}
+                        </button>
+                      ) : (
+                        <div className="bg-panel-dark px-3 py-2 border border-zinc-800 text-xs text-zinc-550 font-bold uppercase tracking-wider animate-pulse">
+                          AWAITING LEAD...
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
-        </section>
+        </div>
 
         {error && (
           <div className="bg-danger-red/10 border border-danger-red/30 p-3 text-danger-red text-center font-mono text-xs mb-6 rounded">
@@ -167,52 +229,11 @@ export default function CharacterSelection() {
               SYNCHRONIZING AVAILABLE SQUAD ROLES...
             </div>
           ) : (
-            <Registry onSelectClass={(cId) => !lockedIn && setSelectedClass(cId)} selectedClass={selectedClass} takenClasses={takenClasses} players={players} />
+            <Registry onSelectClass={handleSelectClass} selectedClass={selectedClass} takenClasses={takenClasses} players={players} />
           )}
         </div>
 
-        {/* Action Controls Footer */}
-        <div className="flex flex-col items-center justify-center pt-8 mt-12 border-t border-zinc-850 gap-4 font-mono">
-          {!lockedIn ? (
-            <button
-              onClick={handleLockIn}
-              disabled={!selectedClass || loading}
-              className={`px-12 py-4 font-bold uppercase text-xs tracking-widest transition-all duration-300 rounded-sm ${
-                selectedClass && !loading
-                  ? "bg-brand-neon text-bg-darkest hover:bg-brand-neon/90 active:scale-95 shadow-[0_0_20px_rgba(93,202,165,0.25)] cursor-pointer"
-                  : "bg-zinc-950 border border-zinc-850 text-zinc-650 cursor-not-allowed"
-              }`}
-            >
-              {loading ? "SECURING ROLE..." : "LOCK IN CLASS"}
-            </button>
-          ) : (
-            <div className="w-full max-w-md flex flex-col gap-4 items-center">
-              <div className="text-center bg-brand-neon/5 border border-brand-neon/20 px-6 py-3 rounded-sm text-brand-neon text-xs">
-                ✓ INTERN LOADOUT SECURED: {(classes.find(c => c.id === selectedClass)?.name || "").toUpperCase()}
-              </div>
 
-              {!isSolo && (
-                <div className="w-full">
-                  {isHost ? (
-                    <button
-                      onClick={handleStartGame}
-                      disabled={!allPlayersLocked || loading}
-                      className="w-full py-4 bg-brand-neon text-bg-darkest font-bold tracking-widest text-xs uppercase hover:bg-brand-neon/90 active:scale-95 transition-all shadow-[0_0_20px_rgba(93,202,165,0.2)] disabled:opacity-40 disabled:cursor-not-allowed rounded-sm cursor-pointer"
-                    >
-                      {loading ? "LAUNCHING ENGINES..." : allPlayersLocked ? "LAUNCH SPRINT RUN" : "AWAITING SQUAD COMMITMENT"}
-                    </button>
-                  ) : (
-                    <div className="bg-zinc-900 border border-zinc-850 p-4 text-center rounded-sm w-full">
-                      <p className="text-xs text-zinc-450 animate-pulse uppercase tracking-wider">
-                        WAITING FOR LEAD INTERN TO LAUNCH SPRINT RUN...
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
       </div>
     </main>
   );
