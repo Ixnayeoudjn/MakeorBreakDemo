@@ -37,6 +37,55 @@ export default function SetupClient({ code }: SetupClientProps) {
   const myPlayer = players.find((p) => p.sessionToken === sessionToken);
   const isHost = myPlayer ? myPlayer.isHost : false;
 
+  // Leave room logic
+  const handleLeaveRoom = async () => {
+    if (!sessionToken) {
+      router.push("/room");
+      return;
+    }
+
+    try {
+      setStarting(true);
+      setError(null);
+
+      const res = await fetch(`/api/room/${code}/leave`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionToken }),
+      });
+
+      if (!res.ok) {
+        throw new Error(await res.text() || "Failed to leave room.");
+      }
+
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("session_token");
+      }
+      router.push("/room");
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "Error leaving room");
+      setStarting(false);
+    }
+  };
+
+  // Auto-redirect if the player is removed from the roster or room ends
+  useEffect(() => {
+    if (!isLoading && players.length > 0 && sessionToken) {
+      const exists = players.some((p) => p.sessionToken === sessionToken);
+      if (!exists) {
+        router.push("/room");
+      }
+    }
+  }, [isLoading, players, sessionToken, router]);
+
+  // Redirect if room ended
+  useEffect(() => {
+    if (room && (room.status === "ended" || room.status === "active")) {
+      router.push("/room");
+    }
+  }, [room, router]);
+
   // Listen for role-selection-started Pusher event
   useEffect(() => {
     if (!code) return;
@@ -109,6 +158,13 @@ export default function SetupClient({ code }: SetupClientProps) {
             </p>
           </div>
           <div className="flex gap-3">
+            <button
+              onClick={handleLeaveRoom}
+              disabled={starting}
+              className="px-3 py-2 bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 transition-colors uppercase font-mono text-xs cursor-pointer rounded-sm disabled:opacity-50"
+            >
+              Leave Room
+            </button>
             <div className="bg-panel-dark px-3 py-2 border border-zinc-800 flex items-center gap-2">
               <div className="w-2 h-2 bg-brand-neon animate-pulse rounded-full"></div>
               <span className="text-xs text-brand-neon uppercase">MISSION COMMS ONLINE</span>

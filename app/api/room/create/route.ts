@@ -14,6 +14,29 @@ export async function POST(request: Request) {
       );
     }
 
+    // Clean up abandoned/empty/expired rooms to prevent DB bloat
+    try {
+      const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+      const fifteenMinsAgo = new Date(Date.now() - 15 * 60 * 1000);
+
+      await prisma.room.deleteMany({
+        where: {
+          OR: [
+            {
+              createdAt: { lt: twoHoursAgo },
+              status: { in: ["lobby", "ended"] },
+            },
+            {
+              createdAt: { lt: fifteenMinsAgo },
+              players: { none: {} },
+            },
+          ],
+        },
+      });
+    } catch (cleanupError) {
+      console.error("Error during room cleanup:", cleanupError);
+    }
+
     // Generate a unique 6-character room code (alphanumeric uppercase)
     let code = "";
     let isUnique = false;

@@ -68,11 +68,31 @@ export function useRoom(roomCode: string) {
       });
     };
 
+    const onPlayerLeft = (data: { playerId: string; newHostId?: string; roomEnded?: boolean }) => {
+      if (data.roomEnded) {
+        setPlayers([]);
+        return;
+      }
+      setPlayers((prev) => {
+        return prev
+          .filter((p) => p.id !== data.playerId)
+          .map((p) => {
+            if (data.newHostId && p.id === data.newHostId) {
+              return { ...p, isHost: true };
+            }
+            return p;
+          });
+      });
+    };
+
     // Listen for player-joined event
     channel.bind("player-joined", onPlayerJoined);
 
     // Listen for player-updated event (class selection, HP/AP changes, etc.)
     channel.bind("player-updated", onPlayerUpdated);
+
+    // Listen for player-left event
+    channel.bind("player-left", onPlayerLeft);
 
     // Add a polling fallback interval every 2.5 seconds
     const pollInterval = setInterval(() => {
@@ -84,6 +104,7 @@ export function useRoom(roomCode: string) {
       clearInterval(pollInterval);
       channel.unbind("player-joined", onPlayerJoined);
       channel.unbind("player-updated", onPlayerUpdated);
+      channel.unbind("player-left", onPlayerLeft);
       pusher.unsubscribe(channelName);
     };
   }, [roomCode, fetchRoster]);
