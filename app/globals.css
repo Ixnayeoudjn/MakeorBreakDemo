@@ -83,3 +83,39 @@ body {
 .glitch-hover:hover {
   animation: glitch 0.3s infinite;
 }
+
+@keyframes scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
+.scanline-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent, rgba(93, 202, 165, 0.05), transparent);
+  height: 100px;
+  animation: scanline 8s linear infinite;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.glitch-text {
+  text-shadow: 2px 0 var(--color-coral-primary), -2px 0 var(--color-cyan-primary);
+}
+
+.bloom-cyan { box-shadow: 0 0 15px rgba(93, 202, 165, 0.4); }
+.bloom-coral { box-shadow: 0 0 20px rgba(240, 153, 123, 0.5); }
+
+.pipeline-gradient {
+  background: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(93, 202, 165, 0.1) 10px, rgba(93, 202, 165, 0.1) 20px);
+}
+
+.crt-flicker {
+  animation: flicker 0.15s infinite;
+}
+
+@keyframes flicker {
+  0% { opacity: 0.97; }
+  50% { opacity: 1; }
+  100% { opacity: 0.98; }
+}
