@@ -119,3 +119,31 @@ body {
   50% { opacity: 1; }
   100% { opacity: 0.98; }
 }
+
+/* Bug disruption: subtle shake applied to puzzle panel during Loop 3+ under pressure */
+@keyframes disruption-shake {
+  0%, 100% { transform: translateX(0); }
+  10% { transform: translateX(-1px) skewX(-0.3deg); }
+  30% { transform: translateX(1px) skewX(0.3deg); }
+  50% { transform: translateX(-0.5px); }
+  70% { transform: translateX(0.5px) skewX(-0.2deg); }
+  90% { transform: translateX(-1px); }
+}
+
+.puzzle-disruption {
+  animation: disruption-shake 4s ease-in-out infinite;
+}
+.puzzle-disruption::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(240, 153, 123, 0.02) 2px,
+    rgba(240, 153, 123, 0.02) 4px
+  );
+  pointer-events: none;
+  z-index: 5;
+}
