@@ -169,19 +169,22 @@ export async function POST(
     // Apply effects
     const updates: Promise<unknown>[] = [];
 
-    // Deduct AP and remove card from caster's hand in DB
+    // Deduct AP and remove one instance of the cast card from caster's hand in DB
     const dbCaster = caster as unknown as ExtendedPlayer;
     const casterCardIds = dbCaster.cards ? dbCaster.cards.split(",").filter(Boolean) : [];
-    const nextCasterCardIds = casterCardIds.filter((id: string) => id !== cardId);
+    const cardIndex = casterCardIds.indexOf(cardId);
+    if (cardIndex > -1) {
+      casterCardIds.splice(cardIndex, 1);
+    }
 
     updates.push(
       prisma.player.update({
         where: { id: playerId },
         data: {
           ap: Math.max(0, caster.ap - effect.apCostOnCaster),
-          cards: nextCasterCardIds.join(","),
-          cardsRemaining: nextCasterCardIds.length,
-        } as unknown as ExtendedPlayer,
+          cards: casterCardIds.join(","),
+          cardsRemaining: casterCardIds.length,
+        } as Record<string, unknown>,
       })
     );
 
@@ -208,7 +211,7 @@ export async function POST(
         updates.push(
           prisma.gameState.update({
             where: { id: gameState.id },
-            data: { activeEffects: currentEffects.join(",") } as unknown as ExtendedGameState,
+            data: { activeEffects: currentEffects.join(",") } as Record<string, unknown>,
           })
         );
       }
