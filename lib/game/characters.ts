@@ -1,5 +1,7 @@
 // Temporary Data (V1)
 
+export type ClassId = string;
+
 export const classes = [
     {
         id: "webdev",
@@ -101,3 +103,8 @@ export const classes = [
         taken: false
     },
 ];
+
+export const CHARACTER_CLASSES = classes.reduce((acc, cls) => {
+    acc[cls.id] = cls;
+    return acc;
+}, {} as Record<string, typeof classes[0]>);

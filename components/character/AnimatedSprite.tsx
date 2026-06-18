@@ -8,6 +8,7 @@ interface AnimatedSpriteProps {
     alt: string;
     size?: number; // width/height in pixels, defaults to 128 (w-32 h-32)
     isHovered?: boolean;
+    transparentBg?: boolean;
 }
 
 export default function AnimatedSprite({
@@ -15,7 +16,8 @@ export default function AnimatedSprite({
     alt,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     size = 128,
-    isHovered
+    isHovered,
+    transparentBg = false
 }: AnimatedSpriteProps) {
     const [frame, setFrame] = useState(1);
     const [localHovered, setLocalHovered] = useState(false);
@@ -48,7 +50,7 @@ export default function AnimatedSprite({
 
     return (
         <div 
-            className="relative w-full h-full overflow-hidden flex items-center justify-center bg-[#0d0d11]"
+            className={`relative w-full h-full overflow-hidden flex items-center justify-center ${transparentBg ? "bg-transparent" : "bg-[#0d0d11]"}`}
             onMouseEnter={() => setLocalHovered(true)}
             onMouseLeave={() => setLocalHovered(false)}
         >

@@ -17,6 +17,7 @@ export interface Player {
   hp: number;
   ap: number;
   cardsRemaining: number;
+  cards?: import("./cards").Card[];
   isCrashed: boolean;
   isHost: boolean;
   joinedAt: string;
@@ -27,9 +28,11 @@ export interface GameState {
   roomId: string;
   sprintProgress: number;
   currentTicketRole: string | null;
+  currentPuzzleId: string | null;
   turnPhase: "draw" | "bug_spawn" | "active_puzzle" | "reaction" | "resolution" | string;
   bossActive: boolean;
   bossHp: number;
+  activeEffects?: string;
   globalTimerEndsAt: string | null;
   ticketTimerEndsAt: string | null;
   createdAt: string;

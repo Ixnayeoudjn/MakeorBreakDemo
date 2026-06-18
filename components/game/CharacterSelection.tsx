@@ -28,6 +28,55 @@ export default function CharacterSelection() {
     return null;
   });
 
+  // Leave room logic
+  const handleLeaveRoom = async () => {
+    if (!sessionToken) {
+      router.push("/room");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      const res = await fetch(`/api/room/${code}/leave`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionToken }),
+      });
+
+      if (!res.ok) {
+        throw new Error(await res.text() || "Failed to leave room.");
+      }
+
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("session_token");
+      }
+      router.push("/room");
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "Error leaving room");
+      setLoading(false);
+    }
+  };
+
+  // Auto-redirect if the player is removed from the roster or room ends
+  useEffect(() => {
+    if (!isLoading && players.length > 0 && sessionToken) {
+      const exists = players.some((p) => p.sessionToken === sessionToken);
+      if (!exists) {
+        router.push("/room");
+      }
+    }
+  }, [isLoading, players, sessionToken, router]);
+
+  // Redirect if room ended
+  useEffect(() => {
+    if (room && (room.status === "ended" || room.status === "active")) {
+      router.push("/room");
+    }
+  }, [room, router]);
+
   const isSolo = players.length === 1;
 
   // Identify my player state and whether I'm the host
@@ -80,15 +129,20 @@ export default function CharacterSelection() {
 
     const pusher = getPusherClient();
     const channelName = `room-${code}`;
+    // Subscribe or reuse the existing channel — do NOT unsubscribe in cleanup
+    // because useRoom owns the channel lifecycle for player-updated events
     const channel = pusher.subscribe(channelName);
 
-    channel.bind("match-started", () => {
+    const onMatchStarted = () => {
       router.push(`/game?code=${code}&class=${selectedClass}`);
-    });
+    };
+
+    channel.bind("match-started", onMatchStarted);
 
     return () => {
-      channel.unbind("match-started");
-      pusher.unsubscribe(channelName);
+      // Only unbind THIS specific handler — never unsubscribe the channel here
+      // useRoom will clean it up when the component unmounts
+      channel.unbind("match-started", onMatchStarted);
     };
   }, [code, selectedClass, lockedIn, router]);
 
@@ -162,6 +216,13 @@ export default function CharacterSelection() {
             </p>
           </div>
           <div className="flex gap-3">
+            <button
+              onClick={handleLeaveRoom}
+              disabled={loading}
+              className="px-3 py-2 bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 transition-colors uppercase font-mono text-xs cursor-pointer rounded-sm disabled:opacity-50"
+            >
+              Leave Room
+            </button>
             {!isSolo && (
               <div className="bg-panel-dark px-3 py-2 border border-zinc-805 flex items-center gap-2">
                 <span className="text-xs text-zinc-550 uppercase">COMMITTED:</span>
