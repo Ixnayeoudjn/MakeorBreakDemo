@@ -40,19 +40,22 @@ export default function MatchTopBar({ code }: MatchTopBarProps) {
     }
   }, [gameState?.globalTimerEndsAt]);
 
-  // Tick every second
+  // Tick every second, computing from system clock relative to the end date
   useEffect(() => {
-    const interval = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 0) {
-          clearInterval(interval);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
+    if (!gameState?.globalTimerEndsAt) return;
+
+    const updateTime = () => {
+      const remaining = Math.max(
+        0,
+        Math.floor((new Date(gameState.globalTimerEndsAt!).getTime() - Date.now()) / 1000)
+      );
+      setTimeLeft(remaining);
+    };
+
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [gameState?.globalTimerEndsAt]);
 
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
