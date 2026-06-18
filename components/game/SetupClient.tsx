@@ -105,7 +105,7 @@ export default function SetupClient({ code }: SetupClientProps) {
               SPRINT STAGING
             </h2>
             <p className="text-xs text-zinc-550 mt-1">
-              STATUS: {isSolo ? "SOLO SPRINT SIMULATION ACTIVE" : `SQUAD COORDINATION ONLINE // SPRINT CODE: ${code}`}
+              {isSolo ? "SOLO SPRINT TRIALS" : `SQUAD COORDINATION ONLINE // SPRINT CODE: ${code}`}
             </p>
           </div>
           <div className="flex gap-3">

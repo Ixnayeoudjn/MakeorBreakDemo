@@ -26,7 +26,7 @@ export const classes = [
     {
         id: "devops",
         name: "DevOps Intern",
-        core: "Builders",
+        core: "Enforcers",
         desc: "Automates the offensive pipeline. Scales resources dynamically during boss encounters.",
         playable: false,
         element: "Infrastructure",
@@ -59,7 +59,7 @@ export const classes = [
     {
         id: "bizdev",
         name: "Biz Dev Intern",
-        core: "Strategists",
+        core: "Enforcers",
         desc: "Infiltrates rival systems. Generates \"STAKEHOLDER_BUY_IN\" to bypass security firewalls.",
         playable: false,
         element: "Momentum",
@@ -81,7 +81,7 @@ export const classes = [
     {
         id: "productowner",
         name: "Product Owner",
-        core: "Enforcers",
+        core: "Strategists",
         desc: "Absolute backlog authority. Prioritizes critical hits and commands team focus during chaos.",
         playable: false,
         element: "Priority",
@@ -92,7 +92,7 @@ export const classes = [
     {
         id: "operations",
         name: "Operations Intern",
-        core: "Enforcers",
+        core: "Strategists",
         desc: "Hardware stabilization. Hardens system defenses and prevents \"RUNTIME_EXCEPTIONS\" from wiping the squad.",
         playable: false,
         element: "Stability",
