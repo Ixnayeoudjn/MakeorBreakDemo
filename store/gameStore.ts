@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { GameState, Player } from "@/lib/game/types";
 import { resolveTurn, getZone, dealCardHand } from "@/lib/game/engine";
+import { getRandomPuzzle } from "@/lib/game/puzzles";
 
 interface EventLogEntry {
   id: string;
@@ -122,11 +123,21 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
 
     const initialPlayers = [mainPlayer, ...teammates];
 
+    const CLASS_TO_ROLE: Record<string, "webdev" | "pm" | "qa"> = {
+      webdev: "webdev",
+      pm: "pm",
+      qa: "qa",
+    };
+    const role = CLASS_TO_ROLE[currentPlayerClass] ?? "webdev";
+    const initialPuzzle = getRandomPuzzle(role, 1, []);
+    const initialPuzzleId = initialPuzzle ? initialPuzzle.id : null;
+
     const initialGameState: GameState = {
       id: "match-1",
       roomId: "local-room",
       sprintProgress: 0,
       currentTicketRole: currentPlayerClass,
+      currentPuzzleId: initialPuzzleId,
       turnPhase: "active_puzzle",
       bossActive: true,
       bossHp: 100,
@@ -158,9 +169,39 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
 
     const nextZone = getZone(nextState.sprintProgress);
 
+    // Get next active player and their puzzle loop
+    const currentIdx = players.findIndex((p) => p.id === activePlayerId);
+    const nextIdx = (currentIdx + 1) % players.length;
+    const nextActivePlayer = players[nextIdx] ?? players[0];
+
+    function getPuzzleLoop(progress: number): 1 | 2 | 3 | "subboss" | "finalboss" {
+      if (progress >= 90) return "finalboss";
+      if (progress >= 51) return 3;
+      if (progress === 50) return "subboss";
+      if (progress >= 25) return 2;
+      return 1;
+    }
+
+    const CLASS_TO_ROLE: Record<string, "webdev" | "pm" | "qa"> = {
+      webdev: "webdev",
+      pm: "pm",
+      qa: "qa",
+    };
+    const nextPlayerRole = CLASS_TO_ROLE[nextActivePlayer.classId] ?? "webdev";
+    const nextLoop = getPuzzleLoop(nextState.sprintProgress);
+    const nextPuzzle = getRandomPuzzle(nextPlayerRole, nextLoop, []);
+    const nextPuzzleId = nextPuzzle ? nextPuzzle.id : null;
+
+    const updatedNextState: GameState = {
+      ...nextState,
+      currentPuzzleId: nextPuzzleId,
+      currentTicketRole: nextActivePlayer.classId,
+    };
+
     set({
-      gameState: nextState,
+      gameState: updatedNextState,
       players: nextPlayers,
+      activePlayerId: nextActivePlayer.id,
     });
 
     if (prevZone !== nextZone) {

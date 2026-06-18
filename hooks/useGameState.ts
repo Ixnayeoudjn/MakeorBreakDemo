@@ -32,6 +32,49 @@ export function useGameState(roomCode: string) {
   useEffect(() => {
     if (!roomCode) return;
 
+    const fetchGameState = async () => {
+      try {
+        const res = await fetch(`/api/room/${roomCode}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.gameState && data.gameState.length > 0 && data.players?.length > 0) {
+          const gs = data.gameState[0];
+          
+          // Win/loss check from API data
+          if (data.status === "ended") {
+            const matchWon = gs.sprintProgress >= 100;
+            router.push(`/results?code=${roomCode}&outcome=${matchWon ? "won" : "failed"}`);
+            return;
+          }
+
+          applyServerUpdate(
+            {
+              id: gs.id,
+              roomId: gs.roomId,
+              sprintProgress: gs.sprintProgress,
+              currentTicketRole: gs.currentTicketRole,
+              currentPuzzleId: gs.currentPuzzleId ?? null,
+              turnPhase: gs.turnPhase,
+              bossActive: gs.bossActive,
+              bossHp: gs.bossHp,
+              globalTimerEndsAt: gs.globalTimerEndsAt ?? null,
+              ticketTimerEndsAt: gs.ticketTimerEndsAt ?? null,
+              createdAt: gs.createdAt,
+              updatedAt: gs.updatedAt,
+            },
+            data.players,
+            data.players.find((p: { classId: string }) => p.classId === gs.currentTicketRole)?.id
+              ?? data.players[0].id
+          );
+        }
+      } catch (err) {
+        console.warn("Polling game state failed:", err);
+      }
+    };
+
+    // Poll every 3 seconds as a fallback for offline Pusher keys
+    const pollInterval = setInterval(fetchGameState, 3000);
+
     const pusher = getPusherClient();
     const channelName = `room-${roomCode}`;
     const channel = pusher.subscribe(channelName);
@@ -69,6 +112,7 @@ export function useGameState(roomCode: string) {
     });
 
     return () => {
+      clearInterval(pollInterval);
       channel.unbind("match-started");
       channel.unbind("game-state-updated");
       channel.unbind("match-won");

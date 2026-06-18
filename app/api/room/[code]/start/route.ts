@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher/server";
 import { GLOBAL_MATCH_DURATION_MS } from "@/lib/game/constants";
+import { getRandomPuzzle } from "@/lib/game/puzzles";
 
 export async function POST(
   request: Request,
@@ -50,6 +51,15 @@ export async function POST(
       data: { status: "active" },
     });
 
+    const CLASS_TO_ROLE: Record<string, "webdev" | "pm" | "qa"> = {
+      webdev: "webdev",
+      pm: "pm",
+      qa: "qa",
+    };
+    const firstPlayerRole = CLASS_TO_ROLE[firstPlayer.classId] ?? "webdev";
+    const initialPuzzle = getRandomPuzzle(firstPlayerRole, 1, []);
+    const initialPuzzleId = initialPuzzle ? initialPuzzle.id : null;
+
     // Upsert GameState row — create if not exists, reset if re-starting
     const gameState = await prisma.gameState.upsert({
       where: {
@@ -60,6 +70,7 @@ export async function POST(
         roomId: room.id,
         sprintProgress: 0,
         currentTicketRole: firstPlayer.classId,
+        currentPuzzleId: initialPuzzleId,
         turnPhase: "active_puzzle",
         bossActive: true,
         bossHp: 100,
@@ -69,6 +80,7 @@ export async function POST(
       update: {
         sprintProgress: 0,
         currentTicketRole: firstPlayer.classId,
+        currentPuzzleId: initialPuzzleId,
         turnPhase: "active_puzzle",
         bossActive: true,
         bossHp: 100,
@@ -109,8 +121,9 @@ export async function POST(
     });
   } catch (error) {
     console.error("Error starting match:", error);
+    const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { error: "Failed to transition match to active" },
+      { error: `Failed to transition match to active: ${message}` },
       { status: 500 }
     );
   }

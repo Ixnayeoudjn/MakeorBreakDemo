@@ -4,6 +4,7 @@ import { pusherServer } from "@/lib/pusher/server";
 import { resolveTurn } from "@/lib/game/engine";
 import { GameState, Player } from "@/lib/game/types";
 import { CLASS_CARDS } from "@/lib/game/cards";
+import { getRandomPuzzle } from "@/lib/game/puzzles";
 
 export async function POST(
   request: Request,
@@ -69,6 +70,7 @@ export async function POST(
       roomId: rawGameState.roomId,
       sprintProgress: rawGameState.sprintProgress,
       currentTicketRole: rawGameState.currentTicketRole,
+      currentPuzzleId: rawGameState.currentPuzzleId,
       turnPhase: rawGameState.turnPhase,
       bossActive: rawGameState.bossActive,
       bossHp: rawGameState.bossHp,
@@ -107,6 +109,25 @@ export async function POST(
     const nextActivePlayer = players[nextIdx];
     const nextActivePlayerId = nextActivePlayer.id;
 
+    // Determine puzzle level from sprint progress
+    function getPuzzleLoop(progress: number): 1 | 2 | 3 | "subboss" | "finalboss" {
+      if (progress >= 90) return "finalboss";
+      if (progress >= 51) return 3;
+      if (progress === 50) return "subboss";
+      if (progress >= 25) return 2;
+      return 1;
+    }
+
+    const CLASS_TO_ROLE: Record<string, "webdev" | "pm" | "qa"> = {
+      webdev: "webdev",
+      pm: "pm",
+      qa: "qa",
+    };
+    const nextPlayerRole = CLASS_TO_ROLE[nextActivePlayer.classId] ?? "webdev";
+    const nextLoop = getPuzzleLoop(nextGameState.sprintProgress);
+    const nextPuzzle = getRandomPuzzle(nextPlayerRole, nextLoop, []);
+    const nextPuzzleId = nextPuzzle ? nextPuzzle.id : null;
+
     // --- Persist updated GameState ---
     await prisma.gameState.update({
       where: { id: rawGameState.id },
@@ -115,6 +136,7 @@ export async function POST(
         bossHp: nextGameState.bossHp,
         bossActive: nextGameState.bossActive,
         currentTicketRole: nextActivePlayer.classId,
+        currentPuzzleId: nextPuzzleId,
         turnPhase: "active_puzzle",
         updatedAt: new Date(),
       },
@@ -182,6 +204,7 @@ export async function POST(
     const updatedGameState: GameState = {
       ...nextGameState,
       currentTicketRole: nextActivePlayer.classId,
+      currentPuzzleId: nextPuzzleId,
     };
 
     try {
@@ -212,8 +235,9 @@ export async function POST(
     });
   } catch (error) {
     console.error("Error processing turn submission:", error);
+    const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { error: "Failed to process turn" },
+      { error: `Failed to process turn: ${message}` },
       { status: 500 }
     );
   }

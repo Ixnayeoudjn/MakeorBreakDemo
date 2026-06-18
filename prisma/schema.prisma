@@ -46,6 +46,7 @@ model GameState {
   roomId             String    @map("room_id") @db.Uuid
   sprintProgress     Int       @default(0) @map("sprint_progress")
   currentTicketRole  String?   @map("current_ticket_role") @db.VarChar(50)
+  currentPuzzleId    String?   @map("current_puzzle_id") @db.VarChar(100)
   turnPhase          String    @default("draw") @map("turn_phase") @db.VarChar(50)
   bossActive         Boolean   @default(true) @map("boss_active")
   bossHp             Int       @default(100) @map("boss_hp")

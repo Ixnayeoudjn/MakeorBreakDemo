@@ -7,9 +7,8 @@ import TeamPanel from "./TeamPanel";
 import EventLogPanel from "./EventLogPanel";
 import PuzzlePanel from "./PuzzlePanel";
 import { ClassId } from "@/lib/game/characters";
-import { getRandomPuzzle } from "@/lib/game/puzzles";
+import { getPuzzleById } from "@/lib/game/puzzles";
 import type { Puzzle } from "@/lib/game/puzzles/types";
-import type { PuzzleRole } from "@/lib/game/puzzles/types";
 import { useGameStore } from "@/store/gameStore";
 import { useGameState } from "@/hooks/useGameState";
 import { CROSS_PLAYER_CARD_IDS } from "@/lib/game/constants";
@@ -19,16 +18,7 @@ interface GameClientProps {
   classId: string;
 }
 
-// Map character class → puzzle role
-const CLASS_TO_ROLE: Record<string, PuzzleRole> = {
-  webdev: "webdev",
-  pm: "pm",
-  qa: "qa",
-};
-
 export default function GameClient({ code, classId }: GameClientProps) {
-  const role: PuzzleRole = CLASS_TO_ROLE[classId] ?? "webdev";
-
   // ── Subscribe to Pusher / store ───────────────────────────────────────────
   useGameState(code); // wires Pusher → Zustand store
 
@@ -37,6 +27,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
     players,
     activePlayerId,
     hydrateFromServer,
+    applyServerUpdate,
     eventLogs,
   } = useGameStore();
 
@@ -78,6 +69,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
               roomId: gs.roomId,
               sprintProgress: gs.sprintProgress,
               currentTicketRole: gs.currentTicketRole,
+              currentPuzzleId: gs.currentPuzzleId ?? null,
               turnPhase: gs.turnPhase,
               bossActive: gs.bossActive,
               bossHp: gs.bossHp,
@@ -117,42 +109,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
   // ── Puzzle state ──────────────────────────────────────────────────────────
   const [seenIds, setSeenIds] = useState<string[]>([]);
 
-  // Determine puzzle level from sprint progress
-  function currentLevel(): 1 | 2 | 3 {
-    if (!gameState) return 1;
-    const p = gameState.sprintProgress;
-    if (p >= 90) return 3;
-    if (p >= 51) return 3;
-    if (p >= 25) return 2;
-    return 1;
-  }
-
-  // Active player's puzzle — derived from activePlayerId's classId
-  const activePuzzleRole: PuzzleRole =
-    CLASS_TO_ROLE[
-      players.find((p) => p.id === activePlayerId)?.classId ?? classId
-    ] ?? "webdev";
-
-  const [currentPuzzle, setCurrentPuzzle] = useState<Puzzle | null>(() =>
-    getRandomPuzzle(role, 1)
-  );
-
-  // Spectator puzzle — what the active player is currently solving (broadcast via Pusher)
-  const [spectatorPuzzle, setSpectatorPuzzle] = useState<Puzzle | null>(null);
-
-  // When turn rotates to a new player, load their puzzle
-  useEffect(() => {
-    if (!activePlayerId) return;
-    const level = currentLevel();
-    const puzzle = getRandomPuzzle(activePuzzleRole, level, seenIds);
-    if (isMyTurn) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCurrentPuzzle(puzzle);
-    } else {
-      setSpectatorPuzzle(puzzle);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePlayerId]);
+  const displayPuzzle = gameState?.currentPuzzleId ? getPuzzleById(gameState.currentPuzzleId) ?? null : null;
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
@@ -161,52 +118,63 @@ export default function GameClient({ code, classId }: GameClientProps) {
       if (!mainPlayer) return;
 
       try {
-        await fetch(`/api/room/${code}/submit-turn`, {
+        const res = await fetch(`/api/room/${code}/submit-turn`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ playerId: mainPlayer.id, isCorrect }),
         });
-        // State update comes back via Pusher game-state-updated → store
+        if (res.ok) {
+          const data = await res.json();
+          if (data.gameState) {
+            applyServerUpdate(data.gameState, data.players, data.activePlayerId);
+          }
+        }
       } catch (err) {
         console.error("submit-turn failed:", err);
       }
     },
-    [mainPlayer, code]
+    [mainPlayer, code, applyServerUpdate]
   );
 
   const handleHint = useCallback(() => {
-    if (!currentPuzzle || !mainPlayer) return;
-    if (currentPuzzle.hintCost === 0) return;
+    if (!displayPuzzle || !mainPlayer) return;
+    if (displayPuzzle.hintCost === 0) return;
 
     // Self-only AP deduction — local for instant feedback
     useGameStore.setState((state) => ({
       players: state.players.map((p) =>
         p.id === mainPlayer.id
-          ? { ...p, ap: Math.max(0, p.ap - currentPuzzle.hintCost) }
+          ? { ...p, ap: Math.max(0, p.ap - displayPuzzle.hintCost) }
           : p
       ),
     }));
-  }, [currentPuzzle, mainPlayer]);
+  }, [displayPuzzle, mainPlayer]);
 
   const handleTimeout = useCallback(async () => {
     if (!mainPlayer) return;
     try {
-      await fetch(`/api/room/${code}/submit-turn`, {
+      const res = await fetch(`/api/room/${code}/submit-turn`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ playerId: mainPlayer.id, isCorrect: false }),
       });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.gameState) {
+          applyServerUpdate(data.gameState, data.players, data.activePlayerId);
+        }
+      }
     } catch (err) {
       console.error("submit-turn (timeout) failed:", err);
     }
-  }, [mainPlayer, code]);
+  }, [mainPlayer, code, applyServerUpdate]);
 
   const handleNext = useCallback(() => {
-    if (!currentPuzzle) return;
-    const newSeen = [...seenIds, currentPuzzle.id];
+    if (!displayPuzzle) return;
+    const newSeen = [...seenIds, displayPuzzle.id];
     setSeenIds(newSeen);
     // Next puzzle loads via useEffect when activePlayerId changes after Pusher update
-  }, [currentPuzzle, seenIds]);
+  }, [displayPuzzle, seenIds]);
 
   const handlePlayCard = useCallback(
     async (playerId: string, cardId: string, targetPlayerId?: string) => {
@@ -244,7 +212,6 @@ export default function GameClient({ code, classId }: GameClientProps) {
     );
   }
 
-  const displayPuzzle = isMyTurn ? currentPuzzle : spectatorPuzzle;
   const activePlayer = players.find((p) => p.id === activePlayerId);
 
   return (
@@ -293,7 +260,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
             <SpectatorView
               activePlayerName={activePlayer?.displayName ?? "Teammate"}
               activePlayerClassId={activePlayer?.classId ?? "webdev"}
-              puzzle={spectatorPuzzle}
+              puzzle={displayPuzzle}
             />
           )}
         </section>
