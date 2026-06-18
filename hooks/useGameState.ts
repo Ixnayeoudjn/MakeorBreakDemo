@@ -32,11 +32,15 @@ export function useGameState(roomCode: string) {
   useEffect(() => {
     if (!roomCode) return;
 
+    const controller = new AbortController();
+    let active = true;
+
     const fetchGameState = async () => {
       try {
-        const res = await fetch(`/api/room/${roomCode}`);
-        if (!res.ok) return;
+        const res = await fetch(`/api/room/${roomCode}`, { signal: controller.signal });
+        if (!res.ok || !active) return;
         const data = await res.json();
+        if (!active) return;
         if (data.gameState && data.gameState.length > 0 && data.players?.length > 0) {
           const gs = data.gameState[0];
           
@@ -68,6 +72,7 @@ export function useGameState(roomCode: string) {
           );
         }
       } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
         console.warn("Polling game state failed:", err);
       }
     };
@@ -81,11 +86,13 @@ export function useGameState(roomCode: string) {
 
     // Initial hydration when match first starts
     channel.bind("match-started", (data: MatchStartedPayload) => {
+      if (!active) return;
       hydrateFromServer(data.gameState, data.players, data.activePlayerId);
     });
 
     // Every subsequent turn update
     channel.bind("game-state-updated", (data: GameStateUpdatedPayload) => {
+      if (!active) return;
       applyServerUpdate(
         data.gameState ?? null,
         data.players ?? [],
@@ -103,15 +110,19 @@ export function useGameState(roomCode: string) {
 
     // Win condition
     channel.bind("match-won", () => {
+      if (!active) return;
       router.push(`/results?code=${roomCode}&outcome=won`);
     });
 
     // Fail condition (player crashed or deadline expired)
     channel.bind("match-failed", () => {
+      if (!active) return;
       router.push(`/results?code=${roomCode}&outcome=failed`);
     });
 
     return () => {
+      active = false;
+      controller.abort();
       clearInterval(pollInterval);
       channel.unbind("match-started");
       channel.unbind("game-state-updated");

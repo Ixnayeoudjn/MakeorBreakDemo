@@ -169,12 +169,26 @@ export default function GameClient({ code, classId }: GameClientProps) {
     }
   }, [mainPlayer, code, applyServerUpdate]);
 
-  const handleNext = useCallback(() => {
-    if (!displayPuzzle) return;
+  const handleNext = useCallback(async () => {
+    if (!mainPlayer || !displayPuzzle) return;
     const newSeen = [...seenIds, displayPuzzle.id];
     setSeenIds(newSeen);
-    // Next puzzle loads via useEffect when activePlayerId changes after Pusher update
-  }, [displayPuzzle, seenIds]);
+    try {
+      const res = await fetch(`/api/room/${code}/next-ticket`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playerId: mainPlayer.id }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.gameState) {
+          applyServerUpdate(data.gameState, data.players, data.activePlayerId);
+        }
+      }
+    } catch (err) {
+      console.error("next-ticket failed:", err);
+    }
+  }, [mainPlayer, code, displayPuzzle, seenIds, applyServerUpdate]);
 
   const handlePlayCard = useCallback(
     async (playerId: string, cardId: string, targetPlayerId?: string) => {
