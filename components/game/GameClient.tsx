@@ -13,12 +13,15 @@ import { useGameStore } from "@/store/gameStore";
 import { useGameState } from "@/hooks/useGameState";
 import { CROSS_PLAYER_CARD_IDS } from "@/lib/game/constants";
 
+import { BossBar } from "./BossBar";
+
 interface GameClientProps {
   code: string;
   classId: string;
 }
 
 export default function GameClient({ code, classId }: GameClientProps) {
+
   // ── Subscribe to Pusher / store ───────────────────────────────────────────
   useGameState(code); // wires Pusher → Zustand store
 
@@ -108,8 +111,43 @@ export default function GameClient({ code, classId }: GameClientProps) {
 
   // ── Puzzle state ──────────────────────────────────────────────────────────
   const [seenIds, setSeenIds] = useState<string[]>([]);
+  const staticPuzzle = gameState?.currentPuzzleId ? getPuzzleById(gameState.currentPuzzleId) ?? null : null;
+  const [dynamicPuzzle, setDynamicPuzzle] = useState<Puzzle | null>(null);
 
-  const displayPuzzle = gameState?.currentPuzzleId ? getPuzzleById(gameState.currentPuzzleId) ?? null : null;
+  useEffect(() => {
+    if (!gameState?.currentPuzzleId || staticPuzzle) {
+      if (dynamicPuzzle !== null) {
+        const timer = setTimeout(() => setDynamicPuzzle(null), 0);
+        return () => clearTimeout(timer);
+      }
+      return;
+    }
+
+    // It's an AI-generated/cached puzzle. Fetch from the server!
+    let active = true;
+    const fetchPuzzle = async () => {
+      try {
+        const res = await fetch(`/api/room/${code}/active-puzzle?id=${gameState.currentPuzzleId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (active && data.puzzle) {
+            setDynamicPuzzle(data.puzzle);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch dynamic puzzle details:", err);
+      }
+    };
+    fetchPuzzle();
+
+    return () => {
+      active = false;
+    };
+  }, [gameState?.currentPuzzleId, code, staticPuzzle, dynamicPuzzle]);
+
+  const displayPuzzle = staticPuzzle || dynamicPuzzle;
+
+
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
@@ -253,22 +291,29 @@ export default function GameClient({ code, classId }: GameClientProps) {
         <section className="flex-grow bg-[#0D0D14] border border-zinc-900 rounded-none flex flex-col overflow-hidden relative ambient-zone-1-border shadow-2xl">
           {isMyTurn ? (
             // ── Active player: interactive puzzle ──
-            displayPuzzle ? (
-              <PuzzlePanel
-                key={displayPuzzle.id}
-                puzzle={displayPuzzle}
-                playerAP={mainPlayer.ap}
-                ticketNumber={seenIds.length + 1}
-                onSubmit={handleSubmit}
-                onHint={handleHint}
-                onTimeout={handleTimeout}
-                onNext={handleNext}
-              />
-            ) : (
-              <div className="flex-grow flex items-center justify-center">
-                <p className="text-zinc-650 font-mono text-xs">No puzzle available</p>
-              </div>
-            )
+            <>
+              {(gameState.sprintProgress === 50 || gameState.sprintProgress >= 90) && (
+                <div className="shrink-0 p-4 border-b border-zinc-900 bg-[#0C0D1B]">
+                  <BossBar hp={gameState.bossHp} comboCount={0} />
+                </div>
+              )}
+              {displayPuzzle ? (
+                <PuzzlePanel
+                  key={displayPuzzle.id}
+                  puzzle={displayPuzzle}
+                  playerAP={mainPlayer.ap}
+                  ticketNumber={seenIds.length + 1}
+                  onSubmit={handleSubmit}
+                  onHint={handleHint}
+                  onTimeout={handleTimeout}
+                  onNext={handleNext}
+                />
+              ) : (
+                <div className="flex-grow flex items-center justify-center">
+                  <p className="text-zinc-650 font-mono text-xs">No puzzle available</p>
+                </div>
+              )}
+            </>
           ) : (
             // ── Spectator: read-only view of active player's puzzle ──
             <SpectatorView

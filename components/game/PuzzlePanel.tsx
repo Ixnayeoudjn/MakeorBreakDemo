@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/Button";
 import {
   AlertTriangle,
@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import type { Puzzle } from "@/lib/game/puzzles/types";
 import { evaluateAnswer } from "@/lib/game/puzzles";
+import { BugOverlay } from "@/components/game/BugOverlay";
+
 
 // ─── Role colour tokens ────────────────────────────────────────────────────
 const ROLE_META = {
@@ -106,6 +108,17 @@ export default function PuzzlePanel({
   const [hintUsed, setHintUsed] = useState(false);
   const [result, setResult] = useState<{ isCorrect: boolean; score: number } | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const bugType = useMemo(() => {
+    if (puzzle.hasBugDisruption && phase === "active") {
+      const types: ("blur" | "shake" | "lockout")[] = ["blur", "shake", "lockout"];
+      // Seed a stable random selection from the puzzle ID so it remains consistent for this puzzle
+      const charSum = puzzle.id.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
+      return types[charSum % types.length];
+    }
+    return null;
+  }, [puzzle.id, puzzle.hasBugDisruption, phase]);
+
+
 
   const role = ROLE_META[puzzle.role] ?? ROLE_META.any;
   const RoleIcon = role.icon;
@@ -214,6 +227,9 @@ export default function PuzzlePanel({
         puzzle.hasBugDisruption && phase === "active" ? " puzzle-disruption" : ""
       }`}
     >
+      <BugOverlay type={bugType} isActive={phase === "active" && !!puzzle.hasBugDisruption}>
+        <div className="flex flex-col h-full w-full">
+
       <style>{`
         @keyframes card-shake {
           0%, 100% { transform: translateX(0); }
@@ -482,6 +498,8 @@ export default function PuzzlePanel({
           <div className="absolute top-0 left-0 right-0 h-px bg-coral-primary/40 animate-pulse" />
         </div>
       )}
+        </div>
+      </BugOverlay>
     </div>
   );
 }

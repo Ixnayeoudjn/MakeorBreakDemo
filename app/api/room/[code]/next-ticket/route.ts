@@ -3,7 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher/server";
 import { GameState, Player } from "@/lib/game/types";
 import { CLASS_CARDS } from "@/lib/game/cards";
-import { getRandomPuzzle } from "@/lib/game/puzzles";
+import { getPuzzlesForRole } from "@/lib/game/puzzles";
+import { generateAIPuzzle } from "@/lib/game/puzzles/generator";
+import { Puzzle } from "@/lib/game/puzzles/types";
+import { Prisma } from "@prisma/client";
+
+
 
 export async function POST(
   request: Request,
@@ -23,12 +28,13 @@ export async function POST(
 
     const uppercaseCode = code.toUpperCase();
 
-    // Fetch room with players (ordered by join time = canonical turn order)
+    // Fetch room with players (ordered by join time = canonical turn order) and eventLogs
     const room = await prisma.room.findUnique({
       where: { code: uppercaseCode },
       include: {
         players: { orderBy: { joinedAt: "asc" } },
         gameState: true,
+        eventLogs: true,
       },
     });
 
@@ -104,8 +110,47 @@ export async function POST(
     };
     const nextPlayerRole = CLASS_TO_ROLE[nextActivePlayer.classId] ?? "webdev";
     const nextLoop = getPuzzleLoop(rawGameState.sprintProgress);
-    const nextPuzzle = getRandomPuzzle(nextPlayerRole, nextLoop, []);
+
+    // Filter candidates by excluding already encountered puzzles in this match/room
+    const encounteredIds = room.eventLogs
+      .filter((el) => el.eventType === "puzzle_success" || el.eventType === "puzzle_fail")
+      .map((el) => {
+        const payload = el.payload as Record<string, unknown>;
+        return payload?.puzzleId;
+      })
+      .filter(Boolean) as string[];
+
+    // Include the current puzzle in the exclusions if any
+    if (rawGameState.currentPuzzleId) {
+      encounteredIds.push(rawGameState.currentPuzzleId);
+    }
+
+    const staticPool = getPuzzlesForRole(nextPlayerRole, nextLoop);
+    const candidates = staticPool.filter((p) => !encounteredIds.includes(p.id));
+
+    let nextPuzzle: Puzzle | null = null;
+    if (candidates.length === 0) {
+      // Static pool exhausted! Let's generate an AI puzzle
+      console.warn(`Static pool exhausted for role ${nextPlayerRole} at loop ${nextLoop}. Generating AI puzzle...`);
+      nextPuzzle = await generateAIPuzzle(nextPlayerRole, nextLoop);
+      
+      // Persist the AI-generated puzzle details in the room's EventLog
+      await prisma.eventLog.create({
+        data: {
+          roomId: room.id,
+          eventType: "ai_puzzle_generated",
+          payload: {
+            puzzle: nextPuzzle as unknown as Prisma.InputJsonValue,
+          },
+        },
+      });
+    } else {
+      // Pick a random static puzzle from remaining candidates
+      nextPuzzle = candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
     const nextPuzzleId = nextPuzzle ? nextPuzzle.id : null;
+
 
     // --- Persist updated GameState ---
     const updatedState = await prisma.gameState.update({
