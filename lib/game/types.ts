@@ -17,6 +17,7 @@ export interface Player {
   hp: number;
   ap: number;
   cardsRemaining: number;
+  cards?: import("./cards").Card[];
   isCrashed: boolean;
   isHost: boolean;
   joinedAt: string;
