@@ -3,6 +3,15 @@
 import { AlertTriangle } from "lucide-react";
 import { useGameStore } from "@/store/gameStore";
 import { useState, useEffect } from "react";
+import { getZone } from "@/lib/game/engine";
+
+const ZONE_LABELS: Record<string, string> = {
+  level1: "LEVEL 1: INITIAL STAGING",
+  level2: "LEVEL 2: INTEGRATION TEST",
+  subboss: "50% SUB-BOSS EVENT",
+  level3: "LEVEL 3: PRODUCTION RUN",
+  finalboss: "90% DEPLOYMENT GATE",
+};
 
 interface MatchTopBarProps {
   code: string;
@@ -74,7 +83,7 @@ export default function MatchTopBar({ code }: MatchTopBarProps) {
     <header className="fixed top-0 left-0 w-full z-50 flex flex-col bg-[#0D0D14] border-b border-zinc-800 ambient-zone-1-gradient">
       {/* Row 1: navigation/context */}
       <div className="flex items-center justify-between px-6 h-12">
-        <div className="flex items-center gap-3 text-xs text-zinc-400 font-mono">
+        <div className="flex items-center gap-3 text-xs text-zinc-400 font-mono flex-wrap">
           <span className="font-display text-sm text-cyan-primary tracking-tighter uppercase font-bold">
             THE DARK REPOSITORY
           </span>
@@ -85,6 +94,10 @@ export default function MatchTopBar({ code }: MatchTopBarProps) {
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>Threat: Micromanager</span>
           </div>
+          <span className="text-zinc-750">|</span>
+          <span className="text-cyan-primary font-bold uppercase tracking-wider text-[10px] bg-cyan-primary/10 border border-cyan-primary/20 px-2 py-0.5 rounded-sm">
+            {ZONE_LABELS[getZone(sprintProgress)] ?? "LEVEL 1: INITIAL STAGING"}
+          </span>
           {activePlayerName && (
             <>
               <span className="text-zinc-750">|</span>
@@ -140,8 +153,16 @@ export default function MatchTopBar({ code }: MatchTopBarProps) {
           <div className="flex-grow h-2.5 bg-zinc-950 border border-zinc-850 relative overflow-hidden">
             {/* Zone thresholds */}
             <div
+              className="absolute left-[25%] top-0 h-full w-[1px] bg-zinc-800 z-10"
+              title="LEVEL 2: INTEGRATION TEST"
+            ></div>
+            <div
               className="absolute left-1/2 top-0 h-full w-[1.5px] bg-amber-primary z-10"
-              title="ESCALATION THRESHOLD"
+              title="50% SUB-BOSS EVENT"
+            ></div>
+            <div
+              className="absolute left-[51%] top-0 h-full w-[1px] bg-zinc-800 z-10"
+              title="LEVEL 3: PRODUCTION RUN"
             ></div>
             <div
               className="absolute left-[90%] top-0 h-full w-[1.5px] bg-zinc-200 z-10"

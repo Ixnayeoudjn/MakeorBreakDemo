@@ -42,6 +42,19 @@ function formatLog(entry: LogEntry): { text: string; type: "normal" | "warning" 
           : `${p.playerName} played [${p.cardName}].`,
         type: "warning",
       };
+    case "level_transition":
+      const zoneNames: Record<string, string> = {
+        level1: "Level 1: Initial Staging",
+        level2: "Level 2: Integration Test",
+        subboss: "50% Sub-Boss Event",
+        level3: "Level 3: Production Run",
+        finalboss: "90% Deployment Gate",
+      };
+      const zoneName = zoneNames[p.nextZone as string] ?? String(p.nextZone);
+      return {
+        text: `🚀 SPRINT STAGE UNLOCKED: ${zoneName.toUpperCase()}! All active interns dealt +2 cards.`,
+        type: "warning",
+      };
     default:
       return { text: JSON.stringify(p).slice(0, 80), type: "normal" };
   }

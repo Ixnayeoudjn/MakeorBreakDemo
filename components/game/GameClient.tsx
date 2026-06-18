@@ -51,6 +51,72 @@ export default function GameClient({ code, classId }: GameClientProps) {
 
   const isMyTurn = !!mainPlayer && activePlayerId === mainPlayer.id;
 
+  // ── Level-up banner state ──────────────────────────────────────────────────
+  const [showLevelAlert, setShowLevelAlert] = useState<{
+    zone: string;
+    title: string;
+    details: string;
+  } | null>(null);
+
+  const prevProgressRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (gameState?.sprintProgress !== undefined) {
+      const prevProgress = prevProgressRef.current;
+      const currentProgress = gameState.sprintProgress;
+      prevProgressRef.current = currentProgress;
+
+      if (prevProgress !== null && currentProgress > prevProgress) {
+        const getZoneLocal = (p: number) => {
+          if (p >= 90) return "finalboss";
+          if (p >= 51) return "level3";
+          if (p === 50) return "subboss";
+          if (p >= 25) return "level2";
+          return "level1";
+        };
+        const prevZone = getZoneLocal(prevProgress);
+        const currentZone = getZoneLocal(currentProgress);
+
+        if (prevZone !== currentZone) {
+          const zoneDetails: Record<string, { title: string; details: string }> = {
+            level2: {
+              title: "LEVEL 2 UNLOCKED: INTEGRATION TEST",
+              details: "⚠️ Miss Penalty is now active (5% sprint reduction per failure). All active interns dealt +2 cards.",
+            },
+            subboss: {
+              title: "WARNING: SUB-BOSS ENCOUNTER",
+              details: "⚠️ A critical server disruption has been detected! Teammates can spend AP to attack or assist.",
+            },
+            level3: {
+              title: "LEVEL 3 UNLOCKED: PRODUCTION RUN",
+              details: "⚠️ Advanced ticket difficulty active. All active interns dealt +2 cards.",
+            },
+            finalboss: {
+              title: "ALERT: MICROMANAGER DEPLOYMENT GATE",
+              details: "🔥 Final boss defenses active. Eliminate the bug before energy/morale reaches 0!",
+            },
+          };
+
+          const alertData = zoneDetails[currentZone];
+          if (alertData) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setShowLevelAlert({
+              zone: currentZone,
+              title: alertData.title,
+              details: alertData.details,
+            });
+
+            // Auto-dismiss after 3.5 seconds
+            const timer = setTimeout(() => {
+              setShowLevelAlert(null);
+            }, 3500);
+            return () => clearTimeout(timer);
+          }
+        }
+      }
+    }
+  }, [gameState?.sprintProgress]);
+
   // ── Hydrate from DB on first load (handles page refresh mid-match) ────────
   const hydrated = useRef(false);
   useEffect(() => {
@@ -333,6 +399,46 @@ export default function GameClient({ code, classId }: GameClientProps) {
 
       {/* HUD: Bottom Panel - Event Log */}
       <EventLogPanel logs={eventLogs} />
+
+      {/* Premium level-up banner overlay */}
+      {showLevelAlert && (
+        <div className="fixed inset-0 flex items-center justify-center z-[9999] bg-black/80 backdrop-blur-md transition-all duration-500 animate-fade-in">
+          <div className="border border-cyan-primary/40 bg-[#16161a] p-8 max-w-lg w-full mx-4 relative shadow-[0_0_50px_rgba(91,255,181,0.1)] text-center">
+            {/* Retro scanlines & frame effect */}
+            <div className="absolute inset-0 pointer-events-none border border-zinc-900/60 m-1" />
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#0D0D14] px-4 font-mono text-[10px] text-cyan-primary tracking-widest font-bold uppercase whitespace-nowrap">
+              SYSTEM NOTIFICATION
+            </div>
+
+            <div className="space-y-4">
+              <div className="inline-flex p-3 bg-cyan-primary/10 rounded-full border border-cyan-primary/20 animate-pulse">
+                <svg className="w-8 h-8 text-cyan-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+
+              <h2 className="font-display text-lg md:text-xl font-extrabold text-white tracking-wide uppercase leading-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.1)]">
+                {showLevelAlert.title}
+              </h2>
+
+              <p className="font-mono text-xs text-zinc-400 leading-relaxed max-w-sm mx-auto">
+                {showLevelAlert.details}
+              </p>
+
+              <div className="pt-2 font-mono text-[9px] text-zinc-650 uppercase tracking-widest animate-pulse">
+                Click anywhere or wait to dismiss...
+              </div>
+            </div>
+
+            {/* Custom dismiss overlay button */}
+            <button 
+              onClick={() => setShowLevelAlert(null)}
+              className="absolute inset-0 w-full h-full cursor-pointer opacity-0"
+              aria-label="Dismiss alert"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher/server";
-import { resolveTurn } from "@/lib/game/engine";
+import { resolveTurn, getZone } from "@/lib/game/engine";
 import { GameState, Player } from "@/lib/game/types";
 import { CLASS_CARDS, Card } from "@/lib/game/cards";
 import { Player as PrismaPlayer } from "@prisma/client";
@@ -190,6 +190,26 @@ export async function POST(
       },
     });
 
+    // Detect level transition
+    const prevZone = getZone(gameState.sprintProgress);
+    const nextZone = getZone(nextGameState.sprintProgress);
+    const didAdvanceZone = nextGameState.sprintProgress > gameState.sprintProgress && prevZone !== nextZone;
+
+    let transitionEventLog = null;
+    if (didAdvanceZone) {
+      transitionEventLog = await prisma.eventLog.create({
+        data: {
+          roomId: room.id,
+          eventType: "level_transition",
+          payload: {
+            prevZone,
+            nextZone,
+            sprintProgress: nextGameState.sprintProgress,
+          },
+        },
+      });
+    }
+
     // --- Win / Loss condition check ---
     const anyPlayerCrashed = nextPlayers.some((p) => p.isCrashed);
     const matchWon = nextGameState.sprintProgress >= 100;
@@ -240,6 +260,24 @@ export async function POST(
           },
         }
       );
+
+      if (transitionEventLog) {
+        await pusherServer.trigger(
+          `room-${uppercaseCode}`,
+          "game-state-updated",
+          {
+            gameState: updatedGameState,
+            players: nextPlayers,
+            activePlayerId: playerId,
+            newEventLog: {
+              id: transitionEventLog.id,
+              eventType: transitionEventLog.eventType,
+              payload: transitionEventLog.payload,
+              createdAt: transitionEventLog.createdAt.toISOString(),
+            },
+          }
+        );
+      }
     } catch (pusherError) {
       console.warn("Pusher game-state-updated broadcast failed:", pusherError);
     }
