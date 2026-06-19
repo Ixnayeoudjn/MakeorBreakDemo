@@ -145,6 +145,8 @@ export const useGameStore = create<LocalGameState>((set, get) => ({
       turnPhase: "active_puzzle",
       bossActive: true,
       bossHp: 100,
+      ticketsSolved: 0,
+      ticketsFailed: 0,
       globalTimerEndsAt: null,
       ticketTimerEndsAt: null,
       createdAt: new Date().toISOString(),

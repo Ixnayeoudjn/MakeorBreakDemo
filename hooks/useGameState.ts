@@ -24,6 +24,18 @@ interface MatchStartedPayload {
   activePlayerId: string;
 }
 
+interface MatchEndedPayload {
+  reason: string;
+  finalGameState: GameState;
+  players: Player[];
+  newEventLog?: {
+    id?: string;
+    eventType: string;
+    payload: Record<string, unknown>;
+    createdAt?: string;
+  } | null;
+}
+
 
 export function useGameState(roomCode: string) {
   const { hydrateFromServer, applyServerUpdate, setMatchOutcome } = useGameStore();
@@ -63,6 +75,8 @@ export function useGameState(roomCode: string) {
               bossHp: gs.bossHp,
               globalTimerEndsAt: gs.globalTimerEndsAt ?? null,
               ticketTimerEndsAt: gs.ticketTimerEndsAt ?? null,
+              ticketsSolved: gs.ticketsSolved ?? 0,
+              ticketsFailed: gs.ticketsFailed ?? 0,
               createdAt: gs.createdAt,
               updatedAt: gs.updatedAt,
             },
@@ -109,14 +123,46 @@ export function useGameState(roomCode: string) {
     });
 
     // Win condition
-    channel.bind("match-won", () => {
+    channel.bind("match-won", (data: MatchEndedPayload) => {
       if (!active) return;
+      if (data.finalGameState && data.players) {
+        const activeId = data.players[0]?.id ?? null;
+        applyServerUpdate(
+          data.finalGameState,
+          data.players,
+          activeId,
+          data.newEventLog
+            ? {
+                id: data.newEventLog.id ?? crypto.randomUUID(),
+                eventType: data.newEventLog.eventType,
+                payload: data.newEventLog.payload,
+                createdAt: data.newEventLog.createdAt ?? new Date().toISOString(),
+              }
+            : null
+        );
+      }
       setMatchOutcome("won");
     });
 
     // Fail condition (player crashed or deadline expired)
-    channel.bind("match-failed", () => {
+    channel.bind("match-failed", (data: MatchEndedPayload) => {
       if (!active) return;
+      if (data.finalGameState && data.players) {
+        const activeId = data.players[0]?.id ?? null;
+        applyServerUpdate(
+          data.finalGameState,
+          data.players,
+          activeId,
+          data.newEventLog
+            ? {
+                id: data.newEventLog.id ?? crypto.randomUUID(),
+                eventType: data.newEventLog.eventType,
+                payload: data.newEventLog.payload,
+                createdAt: data.newEventLog.createdAt ?? new Date().toISOString(),
+              }
+            : null
+        );
+      }
       setMatchOutcome("failed");
     });
 

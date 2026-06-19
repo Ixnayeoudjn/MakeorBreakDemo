@@ -205,6 +205,8 @@ export async function POST(
       },
     });
 
+    const rawExt = updatedState as unknown as { ticketsSolved?: number; ticketsFailed?: number; activeEffects?: string };
+
     const updatedGameState: GameState = {
       id: updatedState.id,
       roomId: updatedState.roomId,
@@ -214,8 +216,11 @@ export async function POST(
       turnPhase: updatedState.turnPhase,
       bossActive: updatedState.bossActive,
       bossHp: updatedState.bossHp,
+      activeEffects: rawExt.activeEffects ?? "",
       globalTimerEndsAt: updatedState.globalTimerEndsAt?.toISOString() ?? null,
       ticketTimerEndsAt: updatedState.ticketTimerEndsAt?.toISOString() ?? null,
+      ticketsSolved: rawExt.ticketsSolved ?? 0,
+      ticketsFailed: rawExt.ticketsFailed ?? 0,
       createdAt: updatedState.createdAt.toISOString(),
       updatedAt: updatedState.updatedAt.toISOString(),
     };

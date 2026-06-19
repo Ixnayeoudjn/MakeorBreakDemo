@@ -38,6 +38,8 @@ interface ExtendedGameState {
   createdAt: Date;
   updatedAt: Date;
   activeEffects?: string;
+  ticketsSolved: number;
+  ticketsFailed: number;
 }
 
 function mapDbPlayerToPlayer(p: PrismaPlayer): Player {
@@ -219,6 +221,7 @@ Options: ${JSON.stringify(puzzle.options.map((o) => ({ label: o.label, code: o.c
 
     const mappedPlayers = updatedPlayersFromDb.map(mapDbPlayerToPlayer);
 
+    const rawExt = rawGameState as unknown as ExtendedGameState;
     const mappedGameState = {
       id: rawGameState.id,
       roomId: rawGameState.roomId,
@@ -228,9 +231,11 @@ Options: ${JSON.stringify(puzzle.options.map((o) => ({ label: o.label, code: o.c
       turnPhase: rawGameState.turnPhase,
       bossActive: rawGameState.bossActive,
       bossHp: rawGameState.bossHp,
-      activeEffects: (rawGameState as unknown as ExtendedGameState).activeEffects ?? "",
+      activeEffects: rawExt.activeEffects ?? "",
       globalTimerEndsAt: rawGameState.globalTimerEndsAt?.toISOString() ?? null,
       ticketTimerEndsAt: rawGameState.ticketTimerEndsAt?.toISOString() ?? null,
+      ticketsSolved: rawExt.ticketsSolved ?? 0,
+      ticketsFailed: rawExt.ticketsFailed ?? 0,
       createdAt: rawGameState.createdAt.toISOString(),
       updatedAt: rawGameState.updatedAt.toISOString(),
     };

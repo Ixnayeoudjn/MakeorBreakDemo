@@ -9,7 +9,7 @@ import EventLogPanel from "./EventLogPanel";
 import PuzzlePanel from "./PuzzlePanel";
 import { getPuzzleById } from "@/lib/game/puzzles";
 import type { Puzzle } from "@/lib/game/puzzles/types";
-import { Player } from "@/lib/game/types";
+import { Player, GameState } from "@/lib/game/types";
 import { useGameStore } from "@/store/gameStore";
 import { useGameState } from "@/hooks/useGameState";
 import { BossBar } from "./BossBar";
@@ -150,6 +150,8 @@ export default function GameClient({ code, classId }: GameClientProps) {
               bossHp: gs.bossHp,
               globalTimerEndsAt: gs.globalTimerEndsAt ?? null,
               ticketTimerEndsAt: gs.ticketTimerEndsAt ?? null,
+              ticketsSolved: gs.ticketsSolved ?? 0,
+              ticketsFailed: gs.ticketsFailed ?? 0,
               createdAt: gs.createdAt,
               updatedAt: gs.updatedAt,
             },
@@ -507,7 +509,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
         <ResultsOverlay
           outcome={matchOutcome}
           players={players}
-          eventLogs={eventLogs}
+          gameState={gameState}
           code={code}
         />
       )}
@@ -629,23 +631,19 @@ function SpectatorView({ activePlayerName, activePlayerClassId, puzzle }: Specta
 
 // ── Results Overlay ───────────────────────────────────────────────────────────
 
-interface ResultsLogEntry {
-  eventType: string;
-  payload?: {
-    playerId?: string;
-    [key: string]: unknown;
-  } | null;
-}
-
 interface ResultsOverlayProps {
   outcome: "won" | "failed";
   players: Player[];
-  eventLogs: ResultsLogEntry[];
+  gameState: GameState | null;
   code: string;
 }
 
-function ResultsOverlay({ outcome, players, eventLogs, code }: ResultsOverlayProps) {
+function ResultsOverlay({ outcome, players, gameState, code }: ResultsOverlayProps) {
   const isWon = outcome === "won";
+
+  // Aggregate stats from server-authoritative counters
+  const totalSolved = gameState?.ticketsSolved ?? 0;
+  const totalFailed = gameState?.ticketsFailed ?? 0;
 
   return (
     <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 md:p-6 overflow-y-auto animate-fade-in font-mono">
@@ -689,19 +687,21 @@ function ResultsOverlay({ outcome, players, eventLogs, code }: ResultsOverlayPro
               <span className="text-[10px] text-zinc-650">Metric breakdown</span>
             </div>
 
+            {/* Global aggregate stats */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="px-4 py-3 bg-zinc-950 border border-zinc-900/60 rounded text-center">
+                <div className="text-[9px] uppercase text-zinc-550">Solved</div>
+                <div className="text-lg font-extrabold text-cyan-primary">{totalSolved}</div>
+              </div>
+              <div className="px-4 py-3 bg-zinc-950 border border-zinc-900/60 rounded text-center">
+                <div className="text-[9px] uppercase text-zinc-550">Failed</div>
+                <div className="text-lg font-extrabold text-coral-primary">{totalFailed}</div>
+              </div>
+            </div>
+
+            {/* Per-player status */}
             <div className="space-y-4">
               {players.map((player) => {
-                // Calculate individual player metrics
-                const solvedCount = eventLogs.filter(
-                  (log) => log.eventType === "puzzle_success" && log.payload?.playerId === player.id
-                ).length;
-                const failedCount = eventLogs.filter(
-                  (log) => log.eventType === "puzzle_fail" && log.payload?.playerId === player.id
-                ).length;
-                const cardsPlayedCount = eventLogs.filter(
-                  (log) => log.eventType === "card_played" && log.payload?.playerId === player.id
-                ).length;
-
                 const roleColors: Record<string, { text: string; bg: string; border: string }> = {
                   webdev: { text: "text-cyan-primary", bg: "bg-cyan-primary/5", border: "border-cyan-primary/20" },
                   pm: { text: "text-amber-primary", bg: "bg-amber-primary/5", border: "border-amber-primary/20" },
@@ -709,9 +709,10 @@ function ResultsOverlay({ outcome, players, eventLogs, code }: ResultsOverlayPro
                 };
                 const classColors = roleColors[player.classId] || { text: "text-zinc-400", bg: "bg-zinc-900", border: "border-zinc-800" };
 
+                const playerCardsCount = player.cards?.length ?? player.cardsRemaining ?? 0;
+
                 return (
                   <div key={player.id} className="border border-zinc-900 p-3 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#111115]">
-                    {/* Left side: player info */}
                     <div className="flex items-center gap-3">
                       <div className={`w-3 h-3 rounded-full ${player.isCrashed ? "bg-coral-primary animate-pulse" : "bg-emerald-500"} `} />
                       <div>
@@ -727,23 +728,11 @@ function ResultsOverlay({ outcome, players, eventLogs, code }: ResultsOverlayPro
                       </div>
                     </div>
 
-                    {/* Middle: stats */}
-                    <div className="grid grid-cols-3 gap-2 md:gap-4 text-center">
-                      <div className="px-2 py-1 bg-zinc-950 border border-zinc-900/60 rounded">
-                        <div className="text-[9px] uppercase text-zinc-550">Solved</div>
-                        <div className="text-xs font-extrabold text-cyan-primary">{solvedCount}</div>
-                      </div>
-                      <div className="px-2 py-1 bg-zinc-950 border border-zinc-900/60 rounded">
-                        <div className="text-[9px] uppercase text-zinc-550">Failed</div>
-                        <div className="text-xs font-extrabold text-coral-primary">{failedCount}</div>
-                      </div>
-                      <div className="px-2 py-1 bg-zinc-950 border border-zinc-900/60 rounded">
-                        <div className="text-[9px] uppercase text-zinc-550">Cards</div>
-                        <div className="text-xs font-extrabold text-amber-primary">{cardsPlayedCount}</div>
-                      </div>
+                    <div className="px-3 py-1 bg-zinc-950 border border-zinc-900/60 rounded text-center min-w-[72px]">
+                      <div className="text-[9px] uppercase text-zinc-550">Cards</div>
+                      <div className="text-xs font-extrabold text-amber-primary">{playerCardsCount}</div>
                     </div>
 
-                    {/* Right side: status label */}
                     <div className="text-right flex items-center md:flex-col justify-between md:justify-center border-t md:border-t-0 pt-2 md:pt-0 border-zinc-900">
                       <div className="text-[9px] uppercase text-zinc-550 md:block hidden mb-1">Status</div>
                       <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${

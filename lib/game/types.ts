@@ -35,6 +35,8 @@ export interface GameState {
   activeEffects?: string;
   globalTimerEndsAt: string | null;
   ticketTimerEndsAt: string | null;
+  ticketsSolved: number;
+  ticketsFailed: number;
   createdAt: string;
   updatedAt: string;
 }

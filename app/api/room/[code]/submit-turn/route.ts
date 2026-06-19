@@ -36,6 +36,8 @@ interface ExtendedGameState {
   createdAt: Date;
   updatedAt: Date;
   activeEffects?: string;
+  ticketsSolved: number;
+  ticketsFailed: number;
 }
 
 function mapDbPlayerToPlayer(p: PrismaPlayer): Player {
@@ -105,6 +107,8 @@ export async function POST(
     // Map Prisma records to game types
     const players: Player[] = room.players.map(mapDbPlayerToPlayer);
 
+    const rawExt = rawGameState as unknown as ExtendedGameState;
+
     const gameState: GameState = {
       id: rawGameState.id,
       roomId: rawGameState.roomId,
@@ -114,9 +118,11 @@ export async function POST(
       turnPhase: rawGameState.turnPhase,
       bossActive: rawGameState.bossActive,
       bossHp: rawGameState.bossHp,
-      activeEffects: (rawGameState as unknown as ExtendedGameState).activeEffects ?? "",
+      activeEffects: rawExt.activeEffects ?? "",
       globalTimerEndsAt: rawGameState.globalTimerEndsAt?.toISOString() ?? null,
       ticketTimerEndsAt: rawGameState.ticketTimerEndsAt?.toISOString() ?? null,
+      ticketsSolved: rawExt.ticketsSolved ?? 0,
+      ticketsFailed: rawExt.ticketsFailed ?? 0,
       createdAt: rawGameState.createdAt.toISOString(),
       updatedAt: rawGameState.updatedAt.toISOString(),
     };
@@ -144,6 +150,13 @@ export async function POST(
       isCorrect
     );
 
+    // --- Derive updated counters ---
+    const nextWithCounters: GameState = {
+      ...nextGameState,
+      ticketsSolved: gameState.ticketsSolved + (isCorrect ? 1 : 0),
+      ticketsFailed: gameState.ticketsFailed + (!isCorrect ? 1 : 0),
+    };
+
     // --- Persist updated GameState ---
     await prisma.gameState.update({
       where: { id: rawGameState.id },
@@ -153,8 +166,10 @@ export async function POST(
         bossActive: nextGameState.bossActive,
         activeEffects: nextGameState.activeEffects ?? "",
         turnPhase: "resolution",
+        ticketsSolved: nextWithCounters.ticketsSolved,
+        ticketsFailed: nextWithCounters.ticketsFailed,
         updatedAt: new Date(),
-      } as unknown as ExtendedGameState,
+      },
     });
 
     // --- Persist all player HP/AP/Cards updates ---
@@ -224,21 +239,33 @@ export async function POST(
       const endEvent = matchWon ? "match-won" : "match-failed";
       const reason = matchWon ? "sprint_complete" : "player_crashed";
 
+      const finalEventLog = {
+        id: newEventLog.id,
+        eventType: newEventLog.eventType,
+        payload: newEventLog.payload,
+        createdAt: newEventLog.createdAt.toISOString(),
+      };
+
       await pusherServer.trigger(`room-${uppercaseCode}`, endEvent, {
         reason,
-        finalGameState: { ...nextGameState, sprintProgress: nextGameState.sprintProgress },
+        finalGameState: nextWithCounters,
         players: nextPlayers,
+        newEventLog: finalEventLog,
       });
 
       return NextResponse.json({
         success: true,
         result: matchWon ? "match_won" : "match_failed",
+        gameState: nextWithCounters,
+        players: nextPlayers,
+        activePlayerId: playerId,
+        newEventLog: finalEventLog,
       });
     }
 
     // --- Broadcast updated state to all clients ---
     const updatedGameState: GameState = {
-      ...nextGameState,
+      ...nextWithCounters,
       currentTicketRole: rawGameState.currentTicketRole,
       currentPuzzleId: rawGameState.currentPuzzleId,
       turnPhase: "resolution",
@@ -287,6 +314,12 @@ export async function POST(
       gameState: updatedGameState,
       players: nextPlayers,
       activePlayerId: playerId,
+      newEventLog: {
+        id: newEventLog.id,
+        eventType: newEventLog.eventType,
+        payload: newEventLog.payload,
+        createdAt: newEventLog.createdAt.toISOString(),
+      },
     });
   } catch (error) {
     console.error("Error processing turn submission:", error);

@@ -35,6 +35,8 @@ interface ExtendedGameState {
   createdAt: Date;
   updatedAt: Date;
   activeEffects?: string;
+  ticketsSolved: number;
+  ticketsFailed: number;
 }
 
 function mapDbPlayerToPlayer(p: PrismaPlayer): Player {
@@ -268,6 +270,7 @@ export async function POST(
     const nextRawGameState = await prisma.gameState.findFirst({
       where: { roomId: room.id },
     });
+    const rawExt = nextRawGameState as unknown as ExtendedGameState;
     const mappedGameState = nextRawGameState ? {
       id: nextRawGameState.id,
       roomId: nextRawGameState.roomId,
@@ -277,9 +280,11 @@ export async function POST(
       turnPhase: nextRawGameState.turnPhase,
       bossActive: nextRawGameState.bossActive,
       bossHp: nextRawGameState.bossHp,
-      activeEffects: (nextRawGameState as unknown as ExtendedGameState).activeEffects ?? "",
+      activeEffects: rawExt.activeEffects ?? "",
       globalTimerEndsAt: nextRawGameState.globalTimerEndsAt?.toISOString() ?? null,
       ticketTimerEndsAt: nextRawGameState.ticketTimerEndsAt?.toISOString() ?? null,
+      ticketsSolved: rawExt.ticketsSolved ?? 0,
+      ticketsFailed: rawExt.ticketsFailed ?? 0,
       createdAt: nextRawGameState.createdAt.toISOString(),
       updatedAt: nextRawGameState.updatedAt.toISOString(),
     } : undefined;
