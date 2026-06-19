@@ -6,16 +6,17 @@ import Registry from "../ui/Registry";
 import { AnimatedGrid } from "../ui/AnimateGrid";
 import { useRoom } from "@/hooks/useRoom";
 import { getPusherClient } from "@/lib/pusher/client";
+import { classes, type ClassId } from "@/lib/game/characters";
 
 
 export default function CharacterSelection() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const code = searchParams.get("code") || "UNKNOWN";
-  
+
   // Real-time room and players sync
   const { players, room, isLoading } = useRoom(code);
-  const [selectedClass, setSelectedClass] = useState<string | null>(null);
+  const [selectedClass, setSelectedClass] = useState<ClassId | null>(null);
   const [lockedIn, setLockedIn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +88,9 @@ export default function CharacterSelection() {
   const takenClasses = players
     .filter((p) => p.classId !== "unassigned" && p.sessionToken?.toLowerCase() !== sessionToken?.toLowerCase())
     .map((p) => p.classId);
+
+  // Resolve selected class metadata from shared classes data
+  const selectedClassData = selectedClass ? classes.find((c) => c.id === selectedClass) : null;
 
   // Check if everyone has chosen/locked a class
   const allPlayersLocked = players.length > 0 && players.every((p) => p.classId !== "unassigned");
@@ -236,11 +240,10 @@ export default function CharacterSelection() {
                 <button
                   onClick={handleLockIn}
                   disabled={!selectedClass || loading}
-                  className={`px-4 py-2 font-bold uppercase text-xs tracking-wider transition-all duration-300 border rounded-sm cursor-pointer ${
-                    selectedClass && !loading
+                  className={`px-4 py-2 font-bold uppercase text-xs tracking-wider transition-all duration-300 border rounded-sm cursor-pointer ${selectedClass && !loading
                       ? "bg-brand-neon text-bg-darkest border-brand-neon hover:bg-brand-neon/90 shadow-[0_0_15px_rgba(93,202,165,0.2)]"
                       : "bg-zinc-950 border-zinc-850 text-zinc-650 cursor-not-allowed"
-                  }`}
+                    }`}
                 >
                   {loading ? "SECURING..." : "LOCK IN ROLE"}
                 </button>
@@ -248,7 +251,7 @@ export default function CharacterSelection() {
                 <>
                   {isSolo ? (
                     <div className="bg-panel-dark px-3 py-2 border border-brand-neon/30 text-xs text-brand-neon font-bold uppercase tracking-wider">
-                      ✓ SECURED
+                      ✓ {selectedClassData?.name.toUpperCase() ?? "SECURED"}
                     </div>
                   ) : (
                     <div className="flex gap-2">
@@ -256,11 +259,10 @@ export default function CharacterSelection() {
                         <button
                           onClick={handleStartGame}
                           disabled={!allPlayersLocked || loading}
-                          className={`px-4 py-2 font-bold uppercase text-xs tracking-wider transition-all duration-300 border rounded-sm cursor-pointer ${
-                            allPlayersLocked && !loading
+                          className={`px-4 py-2 font-bold uppercase text-xs tracking-wider transition-all duration-300 border rounded-sm cursor-pointer ${allPlayersLocked && !loading
                               ? "bg-brand-neon text-bg-darkest border-brand-neon hover:bg-brand-neon/90 shadow-[0_0_15px_rgba(93,202,165,0.2)]"
                               : "bg-zinc-950 border-zinc-850 text-zinc-600 cursor-not-allowed animate-pulse"
-                          }`}
+                            }`}
                         >
                           {loading ? "STARTING..." : allPlayersLocked ? "LAUNCH SPRINT" : "AWAITING SQUAD"}
                         </button>

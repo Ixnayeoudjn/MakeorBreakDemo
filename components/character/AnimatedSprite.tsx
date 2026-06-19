@@ -41,6 +41,8 @@ export default function AnimatedSprite({
         if (id === "webdev") return "WebDevFrame";
         if (id === "pm") return "PMFrame";
         if (id === "qa") return "QAFrame";
+        if (id === "bizdev") return "BDFrame";
+        if (id === "operations") return "OPsFrame";
         return null;
     };
 
@@ -49,7 +51,7 @@ export default function AnimatedSprite({
     if (!prefix) return null;
 
     return (
-        <div 
+        <div
             className={`relative w-full h-full overflow-hidden flex items-center justify-center ${transparentBg ? "bg-transparent" : "bg-[#0d0d11]"}`}
             onMouseEnter={() => setLocalHovered(true)}
             onMouseLeave={() => setLocalHovered(false)}
@@ -59,6 +61,7 @@ export default function AnimatedSprite({
             <div className="relative w-full h-full transform transition-transform duration-300">
                 <Image
                     src={`/sprites/${prefix}${frame}.png`}
+                    loading="eager"
                     alt={alt}
                     fill
                     style={{ imageRendering: "pixelated" }}
