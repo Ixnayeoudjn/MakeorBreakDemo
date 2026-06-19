@@ -164,6 +164,10 @@ export async function generateAIPuzzle(
       "For 'pm': focus on prioritisation, scope control, stakeholder alignment, sprint planning, agile dynamics, or resource allocation.",
     qa:
       "For 'qa': focus on boundary checking, API payload flaws, security risks (SQLi, XSS, IDOR), test coverage gaps, or duplicate/edge-case detection.",
+    bizdev:
+      "For 'bizdev': focus on market research insights, stakeholder buy-in, monetization strategies, competitor analysis, business development, client relations, or synthesizing data/insights.",
+    operations:
+      "For 'operations': focus on process optimization, automation sequences, pipeline configuration, disaster recovery/backups, resource scaling, system stability, or security compliance.",
     any:
       "This is a cross-role challenge. Make it broadly applicable to the whole team.",
   };
@@ -237,7 +241,7 @@ Make the title punchy and memorable. The scenario should pull the player into th
               properties: {
                 id: { type: "STRING" },
                 title: { type: "STRING" },
-                role: { type: "STRING", enum: ["webdev", "pm", "qa", "any"] },
+                role: { type: "STRING", enum: ["webdev", "pm", "qa", "bizdev", "operations", "any"] },
                 loop: { type: "STRING" },
                 timer: { type: "INTEGER" },
                 hintCost: { type: "INTEGER" },
@@ -308,7 +312,9 @@ Make the title punchy and memorable. The scenario should pull the player into th
     const puzzle = JSON.parse(text) as Puzzle;
 
     // Ensure loop is typed properly (can be numeric or string)
-    if (typeof loop === "number") {
+    if (puzzle.loop === undefined || puzzle.loop === null || (typeof loop === "number" && isNaN(Number(puzzle.loop)))) {
+      puzzle.loop = loop;
+    } else if (typeof loop === "number") {
       puzzle.loop = Number(puzzle.loop) as PuzzleLoop;
     } else {
       puzzle.loop = String(puzzle.loop) as PuzzleLoop;
