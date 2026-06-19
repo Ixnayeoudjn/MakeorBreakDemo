@@ -1,6 +1,5 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
 import { useGameStore } from "@/store/gameStore";
 import { useState, useEffect } from "react";
 import { getZone } from "@/lib/game/engine";
