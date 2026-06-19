@@ -165,19 +165,31 @@ export default function PuzzlePanel({
       effectsList.includes("freeze_frame") ||
       (effectsList.includes("bedrock_stance") && classId === "pm");
 
-    if (puzzle.hasBugDisruption && phase === "active" && !isBugCleared) {
-      const types: ("blur" | "shake" | "lockout")[] = ["blur", "shake", "lockout"];
-      // Seed a stable random selection from the puzzle ID so it remains consistent for this puzzle
-      const charSum = puzzle.id.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
-      const chosenType = types[charSum % types.length];
+    if (phase !== "active" || isBugCleared) return null;
 
-      if (chosenType === "lockout" && effectsList.includes(`static_shield:${playerId}`)) {
-        return null;
-      }
-      return chosenType;
+    // Stable seed from puzzle ID — same puzzle always gets same disruption type/roll
+    const charSum = puzzle.id.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
+
+    // Explicitly flagged puzzles always disrupt
+    const loopNum = typeof puzzle.loop === "number" ? puzzle.loop : 0;
+    const shouldDisrupt =
+      puzzle.hasBugDisruption ||
+      // 30% chance for any loop-2 puzzle, 50% for loop-3+, always for subboss/finalboss
+      (loopNum >= 2 && (charSum % 10) < 3) ||
+      (loopNum >= 3 && (charSum % 10) < 5) ||
+      puzzle.loop === "subboss" ||
+      puzzle.loop === "finalboss";
+
+    if (!shouldDisrupt) return null;
+
+    const types: ("blur" | "shake" | "lockout")[] = ["blur", "shake", "lockout"];
+    const chosenType = types[charSum % types.length];
+
+    if (chosenType === "lockout" && effectsList.includes(`static_shield:${playerId}`)) {
+      return null;
     }
-    return null;
-  }, [puzzle.id, puzzle.hasBugDisruption, phase, effectsList, classId, playerId]);
+    return chosenType;
+  }, [puzzle.id, puzzle.hasBugDisruption, puzzle.loop, phase, effectsList, classId, playerId]);
 
 
 
@@ -287,10 +299,10 @@ export default function PuzzlePanel({
   return (
     <div
       className={`flex flex-col h-full w-full relative overflow-hidden bg-[#0D0D14] ambient-zone-1-border ${
-        puzzle.hasBugDisruption && phase === "active" ? " puzzle-disruption" : ""
+        !!bugType ? " puzzle-disruption" : ""
       }`}
     >
-      <BugOverlay type={bugType} isActive={phase === "active" && !!puzzle.hasBugDisruption}>
+      <BugOverlay type={bugType} isActive={!!bugType}>
         <div className="flex flex-col h-full w-full">
 
       <style>{`
