@@ -68,65 +68,8 @@ export default function PlayerPanel({
   const currentCard = cards[clampedCardIndex];
 
   return (
-    <aside className="h-full flex flex-col p-4 bg-[#0D0D14]/40 backdrop-blur-md border-r border-zinc-900/50 transition-all duration-300">
-      {/* Character Portrait */}
-      <div className="flex flex-col items-center mb-6">
-        <div
-          className={`w-28 h-28 bg-[#0D0D14]/80 flex items-center justify-center relative overflow-hidden transition-all ${
-            damageAnim ? "portrait-react-damage" : ""
-          } ${glowAnim ? "portrait-react-glow" : ""}`}
-        >
-          <AnimatedSprite classId={classId} alt={characterDef.name} />
-          {isActive && (
-            <div className="absolute inset-0 bg-cyan-primary/5 animate-pulse"></div>
-          )}
-        </div>
-
-        {/* Thin HP stability bar directly below portrait - percent tracker included */}
-        <div className="w-28 mt-2 flex flex-col items-center">
-          <div className="w-full h-1 bg-zinc-950/80 rounded-none overflow-hidden">
-            <div
-              className={`h-full transition-all duration-500 ${
-                hp <= 30 ? "bg-coral-primary" : "bg-cyan-primary"
-              }`}
-              style={{ width: `${hp}%` }}
-            ></div>
-          </div>
-          <span className={`font-mono text-[9px] mt-1 font-bold ${
-            hp <= 30 ? "text-coral-primary animate-pulse" : "text-cyan-primary"
-          }`}>
-            {hp}% HP
-          </span>
-        </div>
-
-        <h2 className="font-display font-bold text-base text-zinc-100 uppercase tracking-wide mt-3">
-          {displayName}
-        </h2>
-        <p className="font-mono text-[9px] text-zinc-500 uppercase tracking-wider">
-          {characterDef.name}
-        </p>
-      </div>
-
-      <div className="space-y-6 flex-grow flex flex-col justify-between">
-        {/* AP Stack: 3 dots only */}
-        <div className="space-y-2">
-          <div className="flex justify-center gap-3">
-            {[1, 2, 3].map((pip) => (
-              <div
-                key={pip}
-                className={`w-3 h-3 rounded-full border transition-all duration-350 ${
-                  ap >= pip
-                    ? "bg-cyan-primary border-cyan-primary bloom-cyan"
-                    : "bg-transparent border-zinc-700"
-                }`}
-              ></div>
-            ))}
-          </div>
-          <p className="text-center font-mono text-[9px] text-zinc-500 uppercase tracking-wider">
-            {ap} / 3 AP STACK
-          </p>
-        </div>
-
+    <div className="flex flex-col p-4">
+      <div className="space-y-4 flex-grow flex flex-col justify-between">
         {/* Action Cards: show 1 at a time only */}
         <div className="pt-4 flex-grow flex flex-col justify-end">
           <span className="font-display text-[9px] uppercase font-bold block mb-3 text-zinc-500 text-center tracking-widest">
@@ -212,6 +155,6 @@ export default function PlayerPanel({
           )}
         </div>
       </div>
-    </aside>
+    </div>
   );
 }

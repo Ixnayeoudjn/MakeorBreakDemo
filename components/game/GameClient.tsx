@@ -394,20 +394,34 @@ export default function GameClient({ code, classId }: GameClientProps) {
       {/* HUD: Top Bar */}
       <MatchTopBar code={code} />
 
-      {/* Main Interface: Multi-Panel Grid (20 / 60 / 20) */}
-      <main className="fixed inset-0 top-[88px] bottom-14 grid grid-cols-[20%_60%_20%] gap-4 p-4 overflow-hidden bg-[#0D0D14]">
+      {/* Main Interface: Multi-Panel Grid (25% / 75%) */}
+      <main className="fixed inset-0 top-[88px] bottom-14 grid grid-cols-[25%_75%] gap-4 p-4 overflow-hidden bg-[#0D0D14]">
 
-        {/* Left Panel - Current Player */}
-        <PlayerPanel
-          classId={classId as ClassId}
-          displayName={mainPlayer.displayName}
-          hp={mainPlayer.hp}
-          ap={mainPlayer.ap}
-          cards={mainPlayer.cards || []}
-          isActive={isMyTurn}
-          teammates={teammates}
-          onPlayCard={(cardId, targetPlayerId) => handlePlayCard(mainPlayer.id, cardId, targetPlayerId)}
-        />
+        {/* Left Section - Unified Team Sidebar */}
+        <aside className="h-full flex flex-col bg-[#0D0D14]/40 backdrop-blur-md border-r border-zinc-900/50 transition-all duration-300 overflow-hidden">
+          {/* Player stats section */}
+          <div className="flex-shrink-0 overflow-y-auto border-b border-zinc-900/50 max-h-[60%]">
+            <PlayerPanel
+              classId={classId as ClassId}
+              displayName={mainPlayer.displayName}
+              hp={mainPlayer.hp}
+              ap={mainPlayer.ap}
+              cards={mainPlayer.cards || []}
+              isActive={isMyTurn}
+              teammates={teammates}
+              onPlayCard={(cardId, targetPlayerId) => handlePlayCard(mainPlayer.id, cardId, targetPlayerId)}
+            />
+          </div>
+
+          {/* Team status section */}
+          <div className="flex-grow overflow-y-auto">
+            <TeamPanel
+              mainPlayer={mainPlayer}
+              teammates={teammates}
+              onPlayCard={(playerId, cardId) => handlePlayCard(playerId, cardId)}
+            />
+          </div>
+        </aside>
 
         {/* Center Panel: Puzzle */}
         <section className="flex-grow bg-[#0D0D14] border border-zinc-900 rounded-none flex flex-col overflow-hidden relative ambient-zone-1-border shadow-2xl">
@@ -448,12 +462,6 @@ export default function GameClient({ code, classId }: GameClientProps) {
             />
           )}
         </section>
-
-        {/* Right Panel - Teammates */}
-        <TeamPanel
-          teammates={teammates}
-          onPlayCard={(playerId, cardId) => handlePlayCard(playerId, cardId)}
-        />
       </main>
 
       {/* HUD: Bottom Panel - Event Log */}
