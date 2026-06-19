@@ -41,6 +41,7 @@ export function resolveTurn(
   const hasScopeWall = effectsList.includes("scope_wall");
   const hasMilestoneMarker = effectsList.includes("milestone_marker");
   const hasFaultLine = effectsList.includes("fault_line");
+  const hasPipelineAccelerator = effectsList.includes("pipeline_accelerator");
 
   let nextProgress = currentState.sprintProgress;
   let nextBossHp = currentState.bossHp;
@@ -49,6 +50,9 @@ export function resolveTurn(
     let gain = rule.gain;
     if (hasMilestoneMarker) {
       gain += 5;
+    }
+    if (hasPipelineAccelerator) {
+      gain += 3;
     }
     nextProgress = Math.min(currentState.sprintProgress + gain, 100);
     // Boss damage on success
@@ -104,7 +108,7 @@ export function resolveTurn(
   // Consume resolved status effects
   const nextEffects = effectsList.filter(
     (eff) =>
-      !(success && (eff === "milestone_marker" || eff === "fault_line")) &&
+      !(success && (eff === "milestone_marker" || eff === "fault_line" || eff === "pipeline_accelerator")) &&
       !(!success && eff === "scope_wall")
   );
 

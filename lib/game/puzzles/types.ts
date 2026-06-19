@@ -1,5 +1,5 @@
 /** Role that a puzzle belongs to (or 'any' for cross-role sub/final boss tickets) */
-export type PuzzleRole = "webdev" | "pm" | "qa" | "any";
+export type PuzzleRole = "webdev" | "pm" | "qa" | "bizdev" | "operations" | "any";
 
 /** Which loop / phase the puzzle appears in */
 export type PuzzleLoop = 1 | 2 | 3 | "subboss" | "finalboss";

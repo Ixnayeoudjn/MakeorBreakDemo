@@ -25,9 +25,7 @@ export async function GET() {
       elapsedMs: Date.now() - start,
       isFallback: puzzle.id.startsWith("ai-fallback-"),
       isAI: puzzle.id.startsWith("ai-puz-"),
-      puzzleId: puzzle.id,
-      puzzleTitle: puzzle.title,
-      optionCount: puzzle.options.length,
+      puzzle,
     });
   } catch (err) {
     return NextResponse.json({

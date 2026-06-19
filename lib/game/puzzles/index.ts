@@ -59,7 +59,14 @@ export function getRandomPuzzle(
   if (candidates.length === 0) {
     // All puzzles seen — reset and allow repeats
     const fallback = getPuzzlesForRole(role, loop);
-    if (fallback.length === 0) return null;
+    if (fallback.length === 0) {
+      // If no static puzzles exist for this role (e.g. bizdev/operations), fall back to 'any'
+      if (role !== "any") {
+        return getRandomPuzzle("any", loop, excludeIds);
+      }
+      // If 'any' pool is also empty for this loop, fall back to 'webdev'
+      return getRandomPuzzle("webdev", loop, excludeIds);
+    }
     return fallback[Math.floor(Math.random() * fallback.length)];
   }
 

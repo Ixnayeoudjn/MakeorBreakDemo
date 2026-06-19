@@ -1,7 +1,7 @@
 export interface Card {
   id: string;
   name: string;
-  classId: "webdev" | "pm" | "qa" | "any";
+  classId: "webdev" | "pm" | "qa" | "bizdev" | "operations" | "any";
   cost: number;
   category: "Offense" | "Defense" | "Support";
   effect: string;
@@ -175,5 +175,117 @@ export const CLASS_CARDS: Card[] = [
     category: "Support",
     effect: "Preserves one of your 2 class cards in a frost-locked state, exempting it from the Ultra-Scarcity Rule for this match. The stored card can be used a second time before the Final Boss phase.",
     flavor: "One more test run. Just in case."
+  },
+
+  // Biz Dev Intern Cards
+  {
+    id: "bd-card-1",
+    name: "Market Pull",
+    classId: "bizdev",
+    cost: 1,
+    category: "Offense",
+    effect: "Magnetizes all active Bugs on the board toward a single target, pulling them into one location. The next teammate attack against any Bug deals damage to all stacked Bugs simultaneously.",
+    flavor: "Every deal closes faster when you control where the gravity falls."
+  },
+  {
+    id: "bd-card-2",
+    name: "Stakeholder Shield",
+    classId: "bizdev",
+    cost: 1,
+    category: "Defense",
+    effect: "Erects a magnetic deflection field around the full party. The next Bug that spawns during this turn's Reaction Phase is delayed by one full round before it activates its disruption effect.",
+    flavor: "A well-aligned stakeholder is the best bug repellent you'll ever find."
+  },
+  {
+    id: "bd-card-3",
+    name: "Pipeline Accelerator",
+    classId: "bizdev",
+    cost: 1,
+    category: "Support",
+    effect: "Charges the Sprint Deployment Gauge with momentum from a closed deal — immediately advances the gauge by an additional 3% on top of the standard puzzle clear reward. Stacks with PM's Milestone Marker.",
+    flavor: "Revenue closes gaps. Always has."
+  },
+  {
+    id: "bd-card-4",
+    name: "Iron Clause",
+    classId: "bizdev",
+    cost: 1,
+    category: "Defense",
+    effect: "Locks the active player's puzzle submit button into an unbreakable state, making it immune to Button Lockout Bugs for the remainder of this turn. Cannot be dispelled by any bug disruption type.",
+    flavor: "Non-negotiable. Read the contract."
+  },
+  {
+    id: "bd-card-5",
+    name: "Leverage Point",
+    classId: "bizdev",
+    cost: 1,
+    category: "Offense",
+    effect: "Identifies a structural weakness in the Sub-Boss or Final Boss and applies magnetic pressure — reduces the boss's current HP by a flat 5% chunk regardless of defense layers. Bypasses all active shields.",
+    flavor: "Every negotiation has a pivot. Find it before they do."
+  },
+  {
+    id: "bd-card-6",
+    name: "Compass Reading",
+    classId: "bizdev",
+    cost: 1,
+    category: "Support",
+    effect: "Reveals the hidden type of the next Bug that will spawn this match, giving the team one full turn to prepare a counter card before it activates. The revealed Bug type is broadcast to all players on the Reaction Panel.",
+    flavor: "You don't walk into a market without doing your research first."
+  },
+
+  // Operations Intern Cards
+  {
+    id: "op-card-1",
+    name: "Rewind Protocol",
+    classId: "operations",
+    cost: 1,
+    category: "Support",
+    effect: "Rolls back the Sprint Gauge miss penalty from the most recent failed puzzle, restoring the lost gauge progress as if the puzzle had been skipped cleanly. Can only be used once per level.",
+    flavor: "Operational excellence means never paying for the same mistake twice."
+  },
+  {
+    id: "op-card-2",
+    name: "Overtime Clock",
+    classId: "operations",
+    cost: 1,
+    category: "Defense",
+    effect: "Extends the active player's current puzzle timer by 15 seconds. Can be played at any point during the active turn, including after a Bug disruption has applied. Stacks with PM's Immovable Deadline for a combined 25-second extension.",
+    flavor: "The clock doesn't run the process. The process runs the clock."
+  },
+  {
+    id: "op-card-3",
+    name: "Bottleneck Audit",
+    classId: "operations",
+    cost: 1,
+    category: "Offense",
+    effect: "Scans all active Bugs and identifies the one causing the highest HP drain per round. Deals targeted damage to that Bug equal to 1.5× a standard attack, prioritising the worst offender on the board.",
+    flavor: "You fix the constraint, not the symptom."
+  },
+  {
+    id: "op-card-4",
+    name: "Standby Mode",
+    classId: "operations",
+    cost: 1,
+    category: "Defense",
+    effect: "Suspends all non-active player HP drain for 1 full round — including Final Boss periodic damage ticks — allowing the team to recover without taking passive attrition. Does not affect the active player's HP.",
+    flavor: "Idle is not the same as wasted. Know the difference."
+  },
+  {
+    id: "op-card-5",
+    name: "SLA Override",
+    classId: "operations",
+    cost: 1,
+    category: "Support",
+    effect: "Forces the current bug encounter to resolve as a neutral non-event — the Bug auto-clears without dealing any disruption damage or gauge penalty, as if the active player had solved the puzzle under clean conditions.",
+    flavor: "Sometimes the fastest fix is making the incident never happen."
+  },
+  {
+    id: "op-card-6",
+    name: "Parallel Process",
+    classId: "operations",
+    cost: 1,
+    category: "Support",
+    effect: "Grants all non-active players 1 bonus AP this turn only, allowing the full team to take an additional Reaction Phase action simultaneously. Cannot push any player above their 3 AP cap.",
+    flavor: "If only one person is working at a time, you're not running operations. You're running errands."
   }
 ];

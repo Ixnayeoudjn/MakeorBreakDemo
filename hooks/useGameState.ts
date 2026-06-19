@@ -86,6 +86,7 @@ export function useGameState(roomCode: string) {
           );
         }
       } catch (err) {
+        if (!active) return;
         if (err instanceof Error && err.name === "AbortError") return;
         console.warn("Polling game state failed:", err);
       }

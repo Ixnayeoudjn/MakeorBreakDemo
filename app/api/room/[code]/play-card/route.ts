@@ -4,6 +4,8 @@ import { pusherServer } from "@/lib/pusher/server";
 import { CLASS_CARDS, Card } from "@/lib/game/cards";
 import { Player } from "@/lib/game/types";
 import { Player as PrismaPlayer } from "@prisma/client";
+import { getZone } from "@/lib/game/engine";
+import { ZONE_RULES } from "@/lib/game/constants";
 
 interface ExtendedPlayer {
   id: string;
@@ -98,6 +100,13 @@ const CARD_EFFECTS: Record<
     hpRestoreOnTarget: 10,
     apRestoreOnTarget: 0,
   },
+  "op-card-2": {
+    // Overtime Clock: timer extension (15 seconds)
+    targetType: "teammate",
+    apCostOnCaster: 1,
+    hpRestoreOnTarget: 0,
+    apRestoreOnTarget: 0,
+  },
 };
 
 export async function POST(
@@ -190,6 +199,54 @@ export async function POST(
       })
     );
 
+    // Custom immediate card effects
+    if (cardId === "op-card-1") {
+      const currentZone = getZone(gameState.sprintProgress);
+      const rule = ZONE_RULES[currentZone];
+      const refund = rule.missPenalty;
+      updates.push(
+        prisma.gameState.update({
+          where: { id: gameState.id },
+          data: { sprintProgress: Math.min(100, gameState.sprintProgress + refund) },
+        })
+      );
+    }
+
+    if (cardId === "op-card-6") {
+      const teammatesList = room.players.filter((p) => p.id !== playerId);
+      for (const teammate of teammatesList) {
+        updates.push(
+          prisma.player.update({
+            where: { id: teammate.id },
+            data: { ap: Math.min(3, teammate.ap + 1) },
+          })
+        );
+      }
+    }
+
+    if (cardId === "bd-card-5") {
+      const currentBossHp = gameState.bossHp;
+      const damage = Math.round(currentBossHp * 0.05);
+      updates.push(
+        prisma.gameState.update({
+          where: { id: gameState.id },
+          data: { bossHp: Math.max(0, currentBossHp - damage) },
+        })
+      );
+    }
+
+    if (cardId === "pm-card-5" || cardId === "op-card-2") {
+      const extraSeconds = cardId === "pm-card-5" ? 10 : 15;
+      const currentEnd = gameState.ticketTimerEndsAt ? new Date(gameState.ticketTimerEndsAt) : new Date();
+      const newEnd = new Date(currentEnd.getTime() + extraSeconds * 1000);
+      updates.push(
+        prisma.gameState.update({
+          where: { id: gameState.id },
+          data: { ticketTimerEndsAt: newEnd },
+        })
+      );
+    }
+
     // Map card plays to active effects
     const statusEffectsMap: Record<string, string> = {
       "pm-card-1": "scope_wall",
@@ -202,6 +259,14 @@ export async function POST(
       "qa-card-1": "freeze_frame",
       "qa-card-2": "boundary_breach",
       "qa-card-5": "bug_cleared",
+      "bd-card-1": "market_pull",
+      "bd-card-2": "stakeholder_shield",
+      "bd-card-3": "pipeline_accelerator",
+      "bd-card-4": `iron_clause:${playerId}`,
+      "bd-card-6": "compass_reading",
+      "op-card-3": "bug_cleared",
+      "op-card-4": "standby_mode",
+      "op-card-5": "sla_override",
     };
 
     const addedEffect = statusEffectsMap[cardId];

@@ -42,6 +42,22 @@ const ROLE_META = {
     label: "QA",
     icon: Shield,
   },
+  bizdev: {
+    accent: "text-emerald-400",
+    border: "border-emerald-500",
+    bg: "bg-emerald-500/10",
+    badge: "bg-emerald-500/20 text-emerald-400 border-emerald-500/40",
+    label: "Biz Dev",
+    icon: Zap,
+  },
+  operations: {
+    accent: "text-blue-400",
+    border: "border-blue-500",
+    bg: "bg-blue-500/10",
+    badge: "bg-blue-500/20 text-blue-400 border-blue-500/40",
+    label: "Operations",
+    icon: Shield,
+  },
   any: {
     accent: "text-coral-primary",
     border: "border-coral-primary",
@@ -79,6 +95,24 @@ const FACTION_COLORS = {
     hoverBorder: "hover:border-purple-400",
     shadow: "shadow-[0_0_10px_rgba(168,85,247,0.15)]",
     hoverShadow: "hover:shadow-[0_0_10px_rgba(168,85,247,0.15)]",
+  },
+  bizdev: {
+    text: "text-emerald-400",
+    border: "border-emerald-500",
+    bgSelected: "bg-emerald-500/8",
+    bgHover: "hover:bg-[#2a2a27]",
+    hoverBorder: "hover:border-emerald-400",
+    shadow: "shadow-[0_0_10px_rgba(52,211,153,0.15)]",
+    hoverShadow: "hover:shadow-[0_0_10px_rgba(52,211,153,0.15)]",
+  },
+  operations: {
+    text: "text-blue-400",
+    border: "border-blue-500",
+    bgSelected: "bg-blue-500/8",
+    bgHover: "hover:bg-[#2a2a27]",
+    hoverBorder: "hover:border-blue-400",
+    shadow: "shadow-[0_0_10px_rgba(96,165,250,0.15)]",
+    hoverShadow: "hover:shadow-[0_0_10px_rgba(96,165,250,0.15)]",
   },
   any: {
     text: "text-coral-primary",
@@ -134,6 +168,7 @@ interface PuzzlePanelProps {
   activeEffects?: string;
   classId?: string;
   playerId?: string;
+  ticketTimerEndsAt?: string | null;
 }
 
 export default function PuzzlePanel({
@@ -147,6 +182,7 @@ export default function PuzzlePanel({
   activeEffects = "",
   classId = "",
   playerId = "",
+  ticketTimerEndsAt = null,
 }: PuzzlePanelProps) {
   const [selected, setSelected] = useState<string[]>([]);
   const [phase, setPhase] = useState<"active" | "correct" | "wrong">("active");
@@ -158,6 +194,15 @@ export default function PuzzlePanel({
   const effectsList = useMemo(() => {
     return activeEffects ? activeEffects.split(",").filter(Boolean) : [];
   }, [activeEffects]);
+
+  // Sync timer with server endsAt
+  useEffect(() => {
+    if (!ticketTimerEndsAt || phase !== "active") return;
+    const endMs = new Date(ticketTimerEndsAt).getTime();
+    const remaining = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTimeLeft(remaining);
+  }, [ticketTimerEndsAt, phase]);
 
   const bugType = useMemo(() => {
     const isBugCleared =
@@ -185,7 +230,7 @@ export default function PuzzlePanel({
     const types: ("blur" | "shake" | "lockout")[] = ["blur", "shake", "lockout"];
     const chosenType = types[charSum % types.length];
 
-    if (chosenType === "lockout" && effectsList.includes(`static_shield:${playerId}`)) {
+    if (chosenType === "lockout" && (effectsList.includes(`static_shield:${playerId}`) || effectsList.includes(`iron_clause:${playerId}`))) {
       return null;
     }
     return chosenType;
