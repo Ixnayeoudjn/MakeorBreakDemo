@@ -413,6 +413,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
             <TeamPanel
               mainPlayer={mainPlayer}
               teammates={teammates}
+              activePlayerId={activePlayerId}
               onPlayCard={(playerId, cardId) => handlePlayCard(playerId, cardId)}
             />
           </div>
