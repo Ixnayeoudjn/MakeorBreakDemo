@@ -41,6 +41,8 @@ export default function AnimatedSprite({
         if (id === "webdev") return "WebDevFrame";
         if (id === "pm") return "PMFrame";
         if (id === "qa") return "QAFrame";
+        if (id === "bizdev") return "BDFrame";
+        if (id === "operations") return "OPsFrame";
         return null;
     };
 
@@ -49,16 +51,17 @@ export default function AnimatedSprite({
     if (!prefix) return null;
 
     return (
-        <div 
+        <div
             className={`relative w-full h-full overflow-hidden flex items-center justify-center ${transparentBg ? "bg-transparent" : "bg-[#0d0d11]"}`}
             onMouseEnter={() => setLocalHovered(true)}
             onMouseLeave={() => setLocalHovered(false)}
         >
             {/* Retro grid background decoration for sprites */}
             <div className="absolute inset-0 opacity-10 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:16px_16px] pointer-events-none" />
-            <div className="relative w-full h-full transform transition-transform duration-300 group-hover:scale-110">
+            <div className="relative w-full h-full transform transition-transform duration-300">
                 <Image
                     src={`/sprites/${prefix}${frame}.png`}
+                    loading="eager"
                     alt={alt}
                     fill
                     style={{ imageRendering: "pixelated" }}

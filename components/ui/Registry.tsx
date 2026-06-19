@@ -1,6 +1,5 @@
-import { classes } from "@/lib/game/characters";
+import { classes, CORES } from "@/lib/game/characters";
 import { useState } from "react";
-import Image from "next/image";
 import AnimatedSprite from "@/components/character/AnimatedSprite";
 import { Zap, Mountain, Snowflake, Lock } from "lucide-react";
 
@@ -24,38 +23,19 @@ export default function Registry({ onSelectClass, selectedClass, takenClasses = 
         }, 800);
     };
 
-    const coreData = [
-        {
-            name: "Builders",
-            desc: "Architects of reality",
-            color: "text-brand-neon",
-            borderColor: "border-brand-neon/20",
-        },
-        {
-            name: "Strategists",
-            desc: "Masters of the timeline",
-            color: "text-warning-amber",
-            borderColor: "border-warning-amber/20",
-        },
-        {
-            name: "Enforcers",
-            desc: "Guardians of quality, sales, and marketing",
-            color: "text-danger-red",
-            borderColor: "border-danger-red/20",
-        }
-    ];
+    const coreData = CORES.filter(c => classes.some(cls => cls.core === c.name));
 
     const getElementEffect = (element: string, isSelected: boolean) => {
         if (!isSelected) return "border-[#404040]/40";
         switch (element.toLowerCase()) {
             case "lightning":
-                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#5DCAA5]/10 border-brand-neon shadow-[0_0_30px_rgba(93,202,165,0.4)] scale-[1.02]";
+                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#5DCAA5]/10 border-brand-neon shadow-[0_0_30px_rgba(93,202,165,0.4)]";
             case "earth":
-                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#FFB347]/10 border-warning-amber shadow-[0_0_30px_rgba(255,179,71,0.4)] scale-[1.02]";
+                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#FFB347]/10 border-warning-amber shadow-[0_0_30px_rgba(255,179,71,0.4)]";
             case "ice":
-                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#7B9CFF]/15 border-accent-blue shadow-[0_0_30px_rgba(123,156,255,0.4)] scale-[1.02]";
+                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#7B9CFF]/15 border-accent-blue shadow-[0_0_30px_rgba(123,156,255,0.4)]";
             default:
-                return "border-zinc-800 scale-[1.02]";
+                return "border-zinc-800";
         }
     };
 
@@ -80,16 +60,16 @@ export default function Registry({ onSelectClass, selectedClass, takenClasses = 
             {coreData.map((core) => {
                 // Filter classes that belong to this core
                 const coreClasses = classes.filter(cls => cls.core === core.name);
-                const playableClass = coreClasses.find(cls => cls.playable);
+                const playableClasses = coreClasses.filter(cls => cls.playable);
                 const lockedClasses = coreClasses.filter(cls => !cls.playable);
 
-                // Check if this core's playable class is currently selected
-                const isPlayableSelected = playableClass ? selectedClass === playableClass.id : false;
-                
+                // Check if any of this core's playable classes is currently selected
+                const isAnyPlayableSelected = playableClasses.some(cls => selectedClass === cls.id);
+
                 // Determine opacity for the whole column:
                 // If a selection exists, dim the column unless it contains the selected class.
-                const columnOpacity = hasSelection 
-                    ? (isPlayableSelected ? "opacity-100" : "opacity-40 transition-opacity duration-300")
+                const columnOpacity = hasSelection
+                    ? (isAnyPlayableSelected ? "opacity-100" : "opacity-40 transition-opacity duration-300")
                     : "opacity-100";
 
                 return (
@@ -104,9 +84,8 @@ export default function Registry({ onSelectClass, selectedClass, takenClasses = 
                             </p>
                         </div>
 
-                        {/* Playable Class Card */}
-                        {playableClass && (() => {
-                            const cls = playableClass;
+                        {/* Playable Class Cards */}
+                        {playableClasses.map((cls) => {
                             const isTaken = takenClasses.includes(cls.id) || cls.taken;
                             const claimingPlayer = players.find(p => p.classId === cls.id);
                             const claimantName = claimingPlayer ? claimingPlayer.displayName : "Another Player";
@@ -134,19 +113,9 @@ export default function Registry({ onSelectClass, selectedClass, takenClasses = 
                                         </div>
                                     )}
 
-                                    {/* Sprite / Image Container */}
+                                    {/* Sprite Container */}
                                     <div className="h-44 bg-[#1e1e24]/40 relative overflow-hidden shrink-0">
-                                        {["webdev", "pm", "qa"].includes(cls.id) ? (
-                                            <AnimatedSprite classId={cls.id} alt={cls.name} isHovered={hoveredClassId === cls.id || isSelected} />
-                                        ) : (
-                                            <Image
-                                                src={cls.image}
-                                                alt={cls.name}
-                                                fill
-                                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                                className="object-cover opacity-60 mix-blend-luminosity group-hover:mix-blend-normal transition-all duration-500"
-                                            />
-                                        )}
+                                        <AnimatedSprite classId={cls.id} alt={cls.name} isHovered={hoveredClassId === cls.id || isSelected} />
                                         <div className="absolute inset-0 bg-gradient-to-t from-[#16161a] to-transparent"></div>
                                     </div>
 
@@ -185,11 +154,10 @@ export default function Registry({ onSelectClass, selectedClass, takenClasses = 
                                                         if (!isTaken) handleSelect(cls.id, true);
                                                     }}
                                                     disabled={isTaken || processingClass === cls.id}
-                                                    className={`px-4 py-2 font-bold uppercase text-[10px] tracking-wider transition-all duration-200 cursor-pointer ${
-                                                        isSelected
+                                                    className={`px-4 py-2 font-bold uppercase text-[10px] tracking-wider transition-all duration-200 cursor-pointer ${isSelected
                                                             ? `${core.color} bg-white hover:bg-zinc-100 shadow-[0_0_15px_rgba(255,255,255,0.15)]`
                                                             : "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-white"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {processingClass === cls.id ? "PROCESSING..." : isSelected ? "SELECTED" : "SELECT"}
                                                 </button>
@@ -198,7 +166,7 @@ export default function Registry({ onSelectClass, selectedClass, takenClasses = 
                                     </div>
                                 </div>
                             );
-                        })()}
+                        })}
 
                         {/* Locked Teaser Classes list */}
                         {lockedClasses.length > 0 && (

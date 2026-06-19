@@ -11,7 +11,6 @@ export const classes = [
         playable: true,
         element: "Lightning",
         icon: "code",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCybwHDZu9vzNbz2EQkikHqfqR5IlCETtYQSyTxJyKpmPddJ7EOaaPfUSMW3azQcE7pKBAZkzpqJiStYjZ3MWOXN3f7RRcyKGCoJw741-vYnnVrp4SoNOn4aFWI4rdOK0GLipq-mmUkO4xHGHSJN16XBXsWnwB9l_gcnuAJauybs7_02WVmbph_pLx5TzOExEmcrIEZ_kBdMakH4I4mdIvF84qLDETqmkxA5k8rYb5CQzNvOqzqpfUdVVt202SSvsiVIxKmbVrXsRk",
         taken: false
     },
     {
@@ -22,7 +21,6 @@ export const classes = [
         playable: false,
         element: "Sonic",
         icon: "smartphone",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuAGKNpMzFO8k3BCNDDpqUlP4Q1v2fb0mJVvrp9iGPcMsUd8csVWUMmVJkjuf2HsKtF-ma46elz8-ynWpNDs3Shp9qFU3cuIX5qxC_fAc0EKlqyqEPdEKXMoqtmIr0IUBG1zhy0hRD_xDRQlN-ifC5VVmIGrgVCb6yJIe3WV7Th65WjZwzGQ9I528GLkCOVzhRjuw8rKPgryXwfhOh5KPDVNB69Zxz0uWnsMNRqtFaYk3t4ljyS9oXP-6qb7QT9xxzQO9l5MUQvMR0Q",
         taken: false
     },
     {
@@ -33,7 +31,6 @@ export const classes = [
         playable: false,
         element: "Infrastructure",
         icon: "server",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBleH_kvLJQ8Qgu_-wBhjGQW4GfpTLZo8JeJJvg5ksXkzNqk4b-A0drf5hagEW-cX6Wu26ieQQzPTbm86V9C7Gfl93UYgr3ejhNB1r3YgSgll_h3jTtQPB-x_C4FTZeUpJxmWtRIdLY6550T_VClczeejzXfCovhevlowM-jg2PeYt3K5OgCsCxu0HYGjYO_zuSIk3bm8mfFmOJVqzoT0Pm7jhQFm6qgjcdHRwxCw4BwQOzMaG_ZIJsMbjeD-aN0HxE0XYh7NonhZk",
         taken: false
     },
     {
@@ -44,7 +41,6 @@ export const classes = [
         playable: true,
         element: "Earth",
         icon: "shield",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuAlBEi-IMv_TJz7J8zDXRr8HHRbGgMCfWBRL75CdPz1qdqs-y1FceGM1U23BawL9LI4jAhR5VQY469QmX6oJC6lRe6X57GCpD_rWbrh9-TlxV1ja-snRspXCk8_j2TGlqbQR_wpvywXAi0uDWZs3zSOHgTl3MFV3FMxZUeIfeGnjGL-cW6u7FQI1GJ9MWTu1qnzN7pSZ8lTsZARWSVvWZtuwu_m0II-AF87l_SYBNUGkWh1RIGHuRCh8_Kz6S37HgxaQjtb-FtrUC0",
         taken: false
     },
     {
@@ -55,7 +51,6 @@ export const classes = [
         playable: false,
         element: "Light",
         icon: "palette",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCkkWSzzEWY_wj9KT7wR1GirR4f-r-KCWrkKaq1Fo2z9FR4XWu2PVyVau-Q2MIHmFe0oqlqUS7HlWaRkmg3z5YUcb7yQVC6w9HpUH8tOkTxLbrvWON6HOtcNelpclkfUgXnGF_HDfR6lq2bA1I0pcQPfGpRt0WzJoXmiwe4dOCoAKedq9Y1EIjExSACkdJMKpOlRv0tWzFU09TVcWxRSNhP3my6riqOS7j-R7k9GmqgmpA9S7HjfTcrQPMG66oNUlY40Vc4VcgsISI",
         taken: false
     },
     {
@@ -63,10 +58,9 @@ export const classes = [
         name: "Biz Dev Intern",
         core: "Enforcers",
         desc: "Infiltrates rival systems. Generates \"STAKEHOLDER_BUY_IN\" to bypass security firewalls.",
-        playable: false,
-        element: "Momentum",
+        playable: true,
+        element: "Metal",
         icon: "trending",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuDsTmnEy6sX62oatLaJViqd9_lYB9DsNjsvYEpa7ldFlzwd8legXnM4I-L37-w1eHihB0J-O6FZwJZF20u6UAKOig3YVp0bMO7do3gauFmtyX1TDX0xUYdZXdZfIlZxtMU3mzTREG3A6aTIAxso6ugn5A8uJ2CXIMH89ql6j8Lm_FKyQExYcBOAR4Qzm3jw84nOKz54J_GMO0SG3FpJxLck-VqAMUeRJlxbhq_elZaxUpT3ufpy5LrgdJSKCdWoTEXO3BEzmnITuco",
         taken: false
     },
     {
@@ -77,7 +71,6 @@ export const classes = [
         playable: true,
         element: "Ice",
         icon: "check-square",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBhBVM4swzLDnm47gQO7NtiQof1L0CGP9o0rF0Bzo7VDpZCFZ9JsS1jktX7jlwrFQZEo0fLrvFX7S4GaG4Cd_Uf3Ws3Kd52eNp-VNkFHXfvKVxCm7jswDGG0ZqORvn1VXvMMtHuUAWwiv9-_t1uj-vDFxoQXN2gA1DCeiWl54soBHLorlzUYGdY1YAUW2j0v-j2a6NS5ezv_7UlawUrFx0VayVi7SpNNx_D3uxoBDotlkSNIDQgLxvq5zw3A5LLGxpZrpEnFohyvVY",
         taken: false
     },
     {
@@ -88,7 +81,6 @@ export const classes = [
         playable: false,
         element: "Priority",
         icon: "crown",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCgewsROqJuX-V0UeG-b9oL5oWsO1SlneVZxQ3-IvKQtB98JlyeNX_F-MOpaN4J7Cq9uP5zd-aLoGNCiDiwrab9qE1BMsFZ3Uwbu896Fdt-F3B9Ukciwmo8pNTIdMAwJ8HAvpghderRyNLGQzMCQwXWlDesiWLgfEUfczyF5dUfvwXn1OgqA7p042C210dtaieabGLL3qDEU6VJGBpSuxMh8jBo2VkTnGZTha4xmT3tylQol4UxZJHMuP4xa0l-DKKM6RtyFaWpA5I",
         taken: false
     },
     {
@@ -96,11 +88,31 @@ export const classes = [
         name: "Operations Intern",
         core: "Strategists",
         desc: "Hardware stabilization. Hardens system defenses and prevents \"RUNTIME_EXCEPTIONS\" from wiping the squad.",
-        playable: false,
+        playable: true,
         element: "Stability",
         icon: "gauge",
-        image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBleH_kvLJQ8Qgu_-wBhjGQW4GfpTLZo8JeJJvg5ksXkzNqk4b-A0drf5hagEW-cX6Wu26ieQQzPTbm86V9C7Gfl93UYgr3ejhNB1r3YgSgll_h3jTtQPB-x_C4FTZeUpJxmWtRIdLY6550T_VClczeejzXfCovhevlowM-jg2PeYt3K5OgCsCxu0HYGjYO_zuSIk3bm8mfFmOJVqzoT0Pm7jhQFm6qgjcdHRwxCw4BwQOzMaG_ZIJsMbjeD-aN0HxE0XYh7NonhZk",
         taken: false
+    },
+];
+
+export const CORES = [
+    {
+        name: "Builders",
+        desc: "Architects of reality",
+        color: "text-brand-neon",
+        borderColor: "border-brand-neon/20",
+    },
+    {
+        name: "Strategists",
+        desc: "Masters of the timeline",
+        color: "text-warning-amber",
+        borderColor: "border-warning-amber/20",
+    },
+    {
+        name: "Enforcers",
+        desc: "Guardians of quality, sales, and marketing",
+        color: "text-danger-red",
+        borderColor: "border-danger-red/20",
     },
 ];
 

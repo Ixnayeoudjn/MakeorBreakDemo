@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import AnimatedSprite from "@/components/character/AnimatedSprite";
 import { Zap, Mountain, Snowflake, Waves, Sun, Orbit, Shield, Flame, Magnet } from "lucide-react";
+import { classes } from "@/lib/game/characters";
 
 export default function LobbyRegistryClient() {
   const [hoveredClassId, setHoveredClassId] = useState<string | null>(null);
@@ -33,18 +34,6 @@ export default function LobbyRegistryClient() {
         return null;
     }
   };
-
-  const classes = [
-    { id: "webdev", name: "Web Dev Intern", core: "Builders", desc: "Debug code syntax & databases", playable: true, element: "Lightning" },
-    { id: "pm", name: "PM Intern", core: "Strategists", desc: "Manage turn timers & block scope creep", playable: true, element: "Earth" },
-    { id: "qa", name: "QA Intern", core: "Enforcers", desc: "Find edge cases & write assertions", playable: true, element: "Ice" },
-    { id: "mobile", name: "Mobile Dev Intern", core: "Builders", desc: "Fix touch interactions & mobile layout", playable: false, element: "Sonic" },
-    { id: "design", name: "Design Intern", core: "Builders", desc: "Correct layout inconsistencies", playable: false, element: "Light" },
-    { id: "po", name: "Product Owner Intern", core: "Strategists", desc: "Rank user stories by business priority", playable: false, element: "Gravity" },
-    { id: "operations", name: "Operations Intern", core: "Strategists", desc: "Hardware stabilization. Hardens system defenses and prevents \"RUNTIME_EXCEPTIONS\" from wiping the squad.", playable: false, element: "Stability" },
-    { id: "devops", name: "DevOps Intern", core: "Enforcers", desc: "Identify failing pipeline nodes & fix", playable: false, element: "Fire" },
-    { id: "bizdev", name: "Biz Dev Intern", core: "Enforcers", desc: "Synthesize market research insights", playable: false, element: "Metal" },
-  ];
 
   return (
     <motion.div
@@ -83,9 +72,8 @@ export default function LobbyRegistryClient() {
                     key={cls.id}
                     onMouseEnter={() => setHoveredClassId(cls.id)}
                     onMouseLeave={() => setHoveredClassId(null)}
-                    className={`p-5 border bg-panel-dark relative overflow-hidden transition-all duration-200 ${
-                      cls.playable ? "border-zinc-800 hover:border-brand-neon/30" : "opacity-45 border-zinc-900 grayscale"
-                    }`}
+                    className={`p-5 border bg-panel-dark relative overflow-hidden transition-all duration-200 ${cls.playable ? "border-zinc-800 hover:border-brand-neon/30" : "opacity-45 border-zinc-900 grayscale"
+                      }`}
                   >
                     {/* Character sprite visual wrapper */}
                     <div className="h-32 mb-4 relative overflow-hidden bg-bg-darkest border border-zinc-800/60 flex items-center justify-center">

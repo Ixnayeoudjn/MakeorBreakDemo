@@ -3,8 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher/server";
 import { GameState, Player } from "@/lib/game/types";
 import { CLASS_CARDS } from "@/lib/game/cards";
-import { getPuzzlesForRole } from "@/lib/game/puzzles";
-import { generateAIPuzzle } from "@/lib/game/puzzles/generator";
+import { generateAIPuzzle, PuzzleContext } from "@/lib/game/puzzles/generator";
 import { Puzzle } from "@/lib/game/puzzles/types";
 import { Prisma } from "@prisma/client";
 
@@ -125,16 +124,58 @@ export async function POST(
       encounteredIds.push(rawGameState.currentPuzzleId);
     }
 
-    const staticPool = getPuzzlesForRole(nextPlayerRole, nextLoop);
-    const candidates = staticPool.filter((p) => !encounteredIds.includes(p.id));
+    // Collect titles from recent AI-generated puzzles to avoid repetition
+    const recentPuzzleTitles = room.eventLogs
+      .filter((el) => el.eventType === "ai_puzzle_generated")
+      .slice(-5)
+      .map((el) => {
+        const payload = el.payload as Record<string, unknown>;
+        const p = payload?.puzzle as Record<string, unknown> | undefined;
+        return (p?.title as string) ?? "";
+      })
+      .filter(Boolean);
 
-    let nextPuzzle: Puzzle | null = null;
-    if (candidates.length === 0) {
-      // Static pool exhausted! Let's generate an AI puzzle
-      console.warn(`Static pool exhausted for role ${nextPlayerRole} at loop ${nextLoop}. Generating AI puzzle...`);
-      nextPuzzle = await generateAIPuzzle(nextPlayerRole, nextLoop);
-      
-      // Persist the AI-generated puzzle details in the room's EventLog
+    // Build PuzzleContext from already-fetched room data.
+    // excludeIds is passed so the internal static fallback also avoids repeats.
+    const puzzleContext: PuzzleContext = {
+      activePlayer: {
+        displayName: nextActivePlayer.displayName,
+        classId: nextActivePlayer.classId,
+      },
+      allPlayers: players.map((p) => ({
+        displayName: p.displayName,
+        classId: p.classId,
+        hp: p.hp,
+      })),
+      sprintProgress: rawGameState.sprintProgress,
+      bossHp: rawGameState.bossHp,
+      zone: (() => {
+        const prog = rawGameState.sprintProgress;
+        if (prog >= 90) return "finalboss";
+        if (prog >= 51) return "level3";
+        if (prog === 50) return "subboss";
+        if (prog >= 25) return "level2";
+        return "level1";
+      })(),
+      activeEffects: rawGameState.activeEffects
+        ? rawGameState.activeEffects.split(",").filter(Boolean)
+        : [],
+      recentPuzzleTitles,
+      excludeIds: encounteredIds,
+    };
+
+    // ── Puzzle selection: AI-first, static-pool fallback ──────────────────────
+    // Try Gemini first every turn. generateAIPuzzle falls back internally to a
+    // static puzzle only when the API key is missing or the request throws.
+    const nextPuzzle: Puzzle = await generateAIPuzzle(
+      nextPlayerRole,
+      nextLoop,
+      puzzleContext
+    );
+
+    // If the generator returned a static fallback (prefixed id), log it differently.
+    // Otherwise persist the fresh AI puzzle so active-puzzle lookup can find it.
+    if (!nextPuzzle.id.startsWith("ai-fallback-")) {
       await prisma.eventLog.create({
         data: {
           roomId: room.id,
@@ -145,8 +186,9 @@ export async function POST(
         },
       });
     } else {
-      // Pick a random static puzzle from remaining candidates
-      nextPuzzle = candidates[Math.floor(Math.random() * candidates.length)];
+      console.warn(
+        `Gemini unavailable — serving static fallback puzzle for role ${nextPlayerRole} at loop ${nextLoop}.`
+      );
     }
 
     const nextPuzzleId = nextPuzzle ? nextPuzzle.id : null;

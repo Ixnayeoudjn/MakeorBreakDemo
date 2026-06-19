@@ -7,7 +7,6 @@ import PlayerPanel from "./PlayerPanel";
 import TeamPanel from "./TeamPanel";
 import EventLogPanel from "./EventLogPanel";
 import PuzzlePanel from "./PuzzlePanel";
-import { ClassId } from "@/lib/game/characters";
 import { getPuzzleById } from "@/lib/game/puzzles";
 import type { Puzzle } from "@/lib/game/puzzles/types";
 import { Player, GameState } from "@/lib/game/types";
@@ -215,15 +214,14 @@ export default function GameClient({ code, classId }: GameClientProps) {
   const [dynamicPuzzle, setDynamicPuzzle] = useState<Puzzle | null>(null);
 
   useEffect(() => {
+    // If there's no puzzle ID, or it resolves to a static puzzle, clear any lingering dynamic puzzle
     if (!gameState?.currentPuzzleId || staticPuzzle) {
-      if (dynamicPuzzle !== null) {
-        const timer = setTimeout(() => setDynamicPuzzle(null), 0);
-        return () => clearTimeout(timer);
-      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDynamicPuzzle(null);
       return;
     }
 
-    // It's an AI-generated/cached puzzle. Fetch from the server!
+    // It's an AI-generated/cached puzzle — fetch its full data from the server
     let active = true;
     const fetchPuzzle = async () => {
       try {
@@ -243,7 +241,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
     return () => {
       active = false;
     };
-  }, [gameState?.currentPuzzleId, code, staticPuzzle, dynamicPuzzle]);
+  }, [gameState?.currentPuzzleId, code, staticPuzzle]);
 
   const displayPuzzle = staticPuzzle || dynamicPuzzle;
 
@@ -396,20 +394,31 @@ export default function GameClient({ code, classId }: GameClientProps) {
       {/* HUD: Top Bar */}
       <MatchTopBar code={code} />
 
-      {/* Main Interface: Multi-Panel Grid (20 / 60 / 20) */}
-      <main className="fixed inset-0 top-[88px] bottom-14 grid grid-cols-[20%_60%_20%] gap-4 p-4 overflow-hidden bg-[#0D0D14]">
+      {/* Main Interface: Multi-Panel Grid (25% / 75%) */}
+      <main className="fixed inset-0 top-[88px] bottom-14 grid grid-cols-[25%_75%] gap-4 p-4 overflow-hidden bg-[#0D0D14]">
 
-        {/* Left Panel - Current Player */}
-        <PlayerPanel
-          classId={classId as ClassId}
-          displayName={mainPlayer.displayName}
-          hp={mainPlayer.hp}
-          ap={mainPlayer.ap}
-          cards={mainPlayer.cards || []}
-          isActive={isMyTurn}
-          teammates={teammates}
-          onPlayCard={(cardId, targetPlayerId) => handlePlayCard(mainPlayer.id, cardId, targetPlayerId)}
-        />
+        {/* Left Section - Unified Team Sidebar */}
+        <aside className="h-full flex flex-col bg-[#0D0D14]/40 backdrop-blur-md border-r border-zinc-900/50 transition-all duration-300 overflow-hidden">
+          {/* Player stats section */}
+          <div className="flex-shrink-0 overflow-y-auto border-b-2 border-zinc-800/80 max-h-[60%] bg-zinc-950/20">
+            <PlayerPanel
+              ap={mainPlayer.ap}
+              cards={mainPlayer.cards || []}
+              teammates={teammates}
+              onPlayCard={(cardId, targetPlayerId) => handlePlayCard(mainPlayer.id, cardId, targetPlayerId)}
+            />
+          </div>
+
+          {/* Team status section */}
+          <div className="flex-grow overflow-y-auto">
+            <TeamPanel
+              mainPlayer={mainPlayer}
+              teammates={teammates}
+              activePlayerId={activePlayerId}
+              onPlayCard={(playerId, cardId) => handlePlayCard(playerId, cardId)}
+            />
+          </div>
+        </aside>
 
         {/* Center Panel: Puzzle */}
         <section className="flex-grow bg-[#0D0D14] border border-zinc-900 rounded-none flex flex-col overflow-hidden relative ambient-zone-1-border shadow-2xl">
@@ -450,12 +459,6 @@ export default function GameClient({ code, classId }: GameClientProps) {
             />
           )}
         </section>
-
-        {/* Right Panel - Teammates */}
-        <TeamPanel
-          teammates={teammates}
-          onPlayCard={(playerId, cardId) => handlePlayCard(playerId, cardId)}
-        />
       </main>
 
       {/* HUD: Bottom Panel - Event Log */}
@@ -591,7 +594,7 @@ function SpectatorView({ activePlayerName, activePlayerClassId, puzzle }: Specta
           <h2 className="font-display font-bold text-base text-zinc-200 leading-tight">
             {puzzle.title}
           </h2>
-          <p className="text-zinc-400/70 text-xs leading-relaxed font-sans">
+          <p className="text-white text-sm leading-relaxed font-sans font-medium text-justify w-full">
             {puzzle.scenario}
           </p>
           {puzzle.brokenCode && (
