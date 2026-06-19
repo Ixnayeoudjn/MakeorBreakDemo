@@ -14,7 +14,6 @@ const ZONE_LABELS: Record<string, string> = {
 
 interface MatchTopBarProps {
   code: string;
-  ticketsSolved?: number;
 }
 
 const FACTION_TEXT_COLORS: Record<string, string> = {
@@ -23,13 +22,7 @@ const FACTION_TEXT_COLORS: Record<string, string> = {
   qa: "text-purple-400",
 };
 
-const FACTION_HEX_COLORS: Record<string, string> = {
-  webdev: "#5BFFB5",
-  pm: "#FFB347",
-  qa: "#c084fc",
-};
-
-export default function MatchTopBar({ code, ticketsSolved = 0 }: MatchTopBarProps) {
+export default function MatchTopBar({ code }: MatchTopBarProps) {
   const gameState = useGameStore((state) => state.gameState);
   const players = useGameStore((state) => state.players);
   const activePlayerId = useGameStore((state) => state.activePlayerId);

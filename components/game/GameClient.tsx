@@ -391,7 +391,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
       <div className="scanline-overlay" />
 
       {/* HUD: Top Bar */}
-      <MatchTopBar code={code} ticketsSolved={seenIds.length} />
+      <MatchTopBar code={code} />
 
       {/* Main Interface: Multi-Panel Grid (25% / 75%) */}
       <main className="fixed inset-0 top-[88px] bottom-14 grid grid-cols-[25%_75%] gap-4 p-4 overflow-hidden bg-[#0D0D14]">
