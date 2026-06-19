@@ -168,6 +168,7 @@ interface PuzzlePanelProps {
   activeEffects?: string;
   classId?: string;
   playerId?: string;
+  ticketTimerEndsAt?: string | null;
 }
 
 export default function PuzzlePanel({
@@ -181,6 +182,7 @@ export default function PuzzlePanel({
   activeEffects = "",
   classId = "",
   playerId = "",
+  ticketTimerEndsAt = null,
 }: PuzzlePanelProps) {
   const [selected, setSelected] = useState<string[]>([]);
   const [phase, setPhase] = useState<"active" | "correct" | "wrong">("active");
@@ -192,6 +194,15 @@ export default function PuzzlePanel({
   const effectsList = useMemo(() => {
     return activeEffects ? activeEffects.split(",").filter(Boolean) : [];
   }, [activeEffects]);
+
+  // Sync timer with server endsAt
+  useEffect(() => {
+    if (!ticketTimerEndsAt || phase !== "active") return;
+    const endMs = new Date(ticketTimerEndsAt).getTime();
+    const remaining = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTimeLeft(remaining);
+  }, [ticketTimerEndsAt, phase]);
 
   const bugType = useMemo(() => {
     const isBugCleared =
@@ -219,7 +230,7 @@ export default function PuzzlePanel({
     const types: ("blur" | "shake" | "lockout")[] = ["blur", "shake", "lockout"];
     const chosenType = types[charSum % types.length];
 
-    if (chosenType === "lockout" && effectsList.includes(`static_shield:${playerId}`)) {
+    if (chosenType === "lockout" && (effectsList.includes(`static_shield:${playerId}`) || effectsList.includes(`iron_clause:${playerId}`))) {
       return null;
     }
     return chosenType;

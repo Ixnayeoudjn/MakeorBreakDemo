@@ -441,6 +441,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
                   activeEffects={gameState.activeEffects}
                   classId={classId}
                   playerId={mainPlayer.id}
+                  ticketTimerEndsAt={gameState.ticketTimerEndsAt}
                 />
               ) : (
                 <div className="flex-grow flex items-center justify-center">
