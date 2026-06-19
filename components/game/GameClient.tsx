@@ -212,15 +212,14 @@ export default function GameClient({ code, classId }: GameClientProps) {
   const [dynamicPuzzle, setDynamicPuzzle] = useState<Puzzle | null>(null);
 
   useEffect(() => {
+    // If there's no puzzle ID, or it resolves to a static puzzle, clear any lingering dynamic puzzle
     if (!gameState?.currentPuzzleId || staticPuzzle) {
-      if (dynamicPuzzle !== null) {
-        const timer = setTimeout(() => setDynamicPuzzle(null), 0);
-        return () => clearTimeout(timer);
-      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDynamicPuzzle(null);
       return;
     }
 
-    // It's an AI-generated/cached puzzle. Fetch from the server!
+    // It's an AI-generated/cached puzzle — fetch its full data from the server
     let active = true;
     const fetchPuzzle = async () => {
       try {
@@ -240,7 +239,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
     return () => {
       active = false;
     };
-  }, [gameState?.currentPuzzleId, code, staticPuzzle, dynamicPuzzle]);
+  }, [gameState?.currentPuzzleId, code, staticPuzzle]);
 
   const displayPuzzle = staticPuzzle || dynamicPuzzle;
 
