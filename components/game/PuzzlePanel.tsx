@@ -370,22 +370,19 @@ export default function PuzzlePanel({
         )}
 
         {/* Task instruction */}
-        <p className={`font-display font-bold text-xs uppercase tracking-wide ${role.accent} my-2`}>
+        <p className="font-sans text-[13px] text-zinc-400 leading-relaxed my-2">
           {puzzle.task}
+          {puzzle.type === "multi" && phase === "active" && (
+            <span className="text-zinc-500 text-[12px] font-mono ml-1.5">
+              (Select all that apply — multiple correct answers)
+            </span>
+          )}
         </p>
 
-        {/* Multi-select hint */}
-        {puzzle.type === "multi" && phase === "active" && (
-          <p className="text-zinc-600 text-[9px] font-mono">
-            Select all that apply — multiple correct answers
-          </p>
-        )}
 
         {/* Answer Choices Zone */}
         <div className="pt-2 border-t border-zinc-900/50">
-          <span className="font-mono text-[9px] text-zinc-500 font-bold uppercase tracking-wider block mb-2">
-            ▶ SELECT THE CORRECT FIX
-          </span>
+
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pb-1">
             {puzzle.options.map((opt) => (
