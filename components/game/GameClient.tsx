@@ -34,6 +34,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
     applyServerUpdate,
     eventLogs,
     matchOutcome,
+    setMatchOutcome,
   } = useGameStore();
 
   // ── Identify current player from DB roster via session_token ─────────────
@@ -180,6 +181,31 @@ export default function GameClient({ code, classId }: GameClientProps) {
       soloInitDone.current = true;
     }
   }, [isMultiplayer, gameState, mySessionToken, initMatch, classId]);
+
+  // ── Monitor global timer expiration ─────────────────────────────────────────
+  useEffect(() => {
+    if (!gameState?.globalTimerEndsAt || matchOutcome) return;
+
+    const checkTimer = () => {
+      const remaining = Math.floor(
+        (new Date(gameState.globalTimerEndsAt!).getTime() - Date.now()) / 1000
+      );
+      if (remaining <= 0) {
+        if (isMultiplayer) {
+          fetch(`/api/room/${code}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          }).catch((err) => console.error("Failed to trigger match failure:", err));
+        } else {
+          setMatchOutcome("failed");
+        }
+      }
+    };
+
+    checkTimer();
+    const interval = setInterval(checkTimer, 1000);
+    return () => clearInterval(interval);
+  }, [gameState?.globalTimerEndsAt, matchOutcome, isMultiplayer, code, setMatchOutcome]);
 
   // ── Puzzle state ──────────────────────────────────────────────────────────
   const [seenIds, setSeenIds] = useState<string[]>([]);
