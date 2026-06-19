@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import AnimatedSprite from "@/components/character/AnimatedSprite";
 import { Player } from "@/lib/game/types";
-import { Layers, Zap, Mountain, Snowflake, Shield, Magnet } from "lucide-react";
+import { Layers, Zap, Mountain, Snowflake, Shield, Magnet, Smartphone, Crown } from "lucide-react";
 
 function getClassIcon(classId: string) {
   const size = 10;
@@ -18,6 +18,12 @@ function getClassIcon(classId: string) {
       return <Shield size={size} className="text-emerald-400" />;
     case "bizdev":
       return <Magnet size={size} className="text-zinc-400" />;
+    case "mobdev":
+    case "mobile":
+      return <Smartphone size={size} className="text-sky-400" />;
+    case "po":
+    case "productowner":
+      return <Crown size={size} className="text-yellow-400" />;
     default:
       return null;
   }
@@ -43,7 +49,6 @@ export default function TeamPanel({ mainPlayer, teammates, activePlayerId, onPla
         {mainPlayer && (
           <TeammateRow
             mate={mainPlayer}
-            isSelf={true}
             activePlayerId={activePlayerId}
             onPlayCard={onPlayCard}
           />
@@ -65,7 +70,6 @@ export default function TeamPanel({ mainPlayer, teammates, activePlayerId, onPla
 
 interface TeammateRowProps {
   mate: Player;
-  isSelf?: boolean;
   activePlayerId?: string | null;
   onPlayCard: (playerId: string, cardId: string) => void;
 }
@@ -82,7 +86,7 @@ const factionConfig: Record<string, {
     glowClass: "shadow-[0_0_8px_rgba(93,202,165,0.4)]",
     badgeBg: "bg-[#5DCAA5]/10 border-[#5DCAA5]/20",
     badgeText: "text-[#5DCAA5]",
-    label: "wd",
+    label: "webdev",
   },
   pm: {
     color: "#EF9F27",
@@ -110,11 +114,39 @@ const factionConfig: Record<string, {
     glowClass: "shadow-[0_0_8px_rgba(161,161,170,0.4)]",
     badgeBg: "bg-[#A1A1AA]/10 border-[#A1A1AA]/20",
     badgeText: "text-[#A1A1AA]",
-    label: "bd",
+    label: "bizdev",
+  },
+  mobdev: {
+    color: "#38BDF8",
+    glowClass: "shadow-[0_0_8px_rgba(56,189,248,0.4)]",
+    badgeBg: "bg-[#38BDF8]/10 border-[#38BDF8]/20",
+    badgeText: "text-[#38BDF8]",
+    label: "mobdev",
+  },
+  mobile: {
+    color: "#38BDF8",
+    glowClass: "shadow-[0_0_8px_rgba(56,189,248,0.4)]",
+    badgeBg: "bg-[#38BDF8]/10 border-[#38BDF8]/20",
+    badgeText: "text-[#38BDF8]",
+    label: "mobdev",
+  },
+  po: {
+    color: "#FACC15",
+    glowClass: "shadow-[0_0_8px_rgba(250,204,21,0.4)]",
+    badgeBg: "bg-[#FACC15]/10 border-[#FACC15]/20",
+    badgeText: "text-[#FACC15]",
+    label: "po",
+  },
+  productowner: {
+    color: "#FACC15",
+    glowClass: "shadow-[0_0_8px_rgba(250,204,21,0.4)]",
+    badgeBg: "bg-[#FACC15]/10 border-[#FACC15]/20",
+    badgeText: "text-[#FACC15]",
+    label: "po",
   },
 };
 
-function TeammateRow({ mate, isSelf = false, activePlayerId, onPlayCard }: TeammateRowProps) {
+function TeammateRow({ mate, activePlayerId, onPlayCard }: TeammateRowProps) {
   const [expanded, setExpanded] = useState(false);
   const [damageAnim, setDamageAnim] = useState(false);
   const [glowAnim, setGlowAnim] = useState(false);
@@ -139,11 +171,8 @@ function TeammateRow({ mate, isSelf = false, activePlayerId, onPlayCard }: Teamm
     ? "#5DCAA5"
     : "#EF9F27";
 
-  let containerStyles = "relative flex gap-3 p-2 bg-[#1C1B18] border border-[#2C2B27] border-l-2 transition-all duration-200";
+  let containerStyles = "relative flex gap-3 p-2 bg-[#121214] border border-[#242429] border-l-2 transition-all duration-200";
 
-  if (isActiveTurn && !isCrashed) {
-    containerStyles += " bg-[#5DCAA5]/[0.04]";
-  }
   if (isCrashed) {
     containerStyles += " grayscale contrast-75 opacity-60";
   }
@@ -166,7 +195,7 @@ function TeammateRow({ mate, isSelf = false, activePlayerId, onPlayCard }: Teamm
       {/* Left side: Portrait (Vertically Centered) */}
       <div className="flex items-center justify-center shrink-0">
         <div
-          className={`w-14 h-14 flex items-center justify-center overflow-hidden transition-all duration-300 relative border border-white/5 bg-[#1A1917] ${
+          className={`w-14 h-14 flex items-center justify-center overflow-hidden transition-all duration-300 relative border border-white/5 bg-[#18181c] ${
             damageAnim ? "portrait-react-damage" : ""
           } ${glowAnim ? "portrait-react-glow" : ""}`}
         >
@@ -276,7 +305,7 @@ function TeammateRow({ mate, isSelf = false, activePlayerId, onPlayCard }: Teamm
         {/* Row 3: Progress Bar + Percentage value */}
         <div className="flex items-center justify-between gap-2 pt-0.5">
           {/* Progress Bar (HP Bar) */}
-          <div className="flex-grow h-1 bg-[#2C2B27] rounded-none overflow-hidden relative">
+          <div className="flex-grow h-1 bg-[#242429] rounded-none overflow-hidden relative">
             <div
               className={`h-full transition-all duration-500 relative ${
                 isCrashed
