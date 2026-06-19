@@ -9,6 +9,7 @@ import {
   Lightbulb,
   Zap,
   Shield,
+  Check,
 } from "lucide-react";
 import type { Puzzle } from "@/lib/game/puzzles/types";
 import { evaluateAnswer } from "@/lib/game/puzzles";
@@ -48,6 +49,45 @@ const ROLE_META = {
     badge: "bg-coral-primary/20 text-coral-primary border-coral-primary/40",
     label: "All Roles",
     icon: AlertTriangle,
+  },
+} as const;
+
+const FACTION_COLORS = {
+  webdev: {
+    text: "text-cyan-primary",
+    border: "border-cyan-primary",
+    bgSelected: "bg-cyan-primary/8",
+    bgHover: "hover:bg-[#2a2a27]",
+    hoverBorder: "hover:border-cyan-primary",
+    shadow: "shadow-[0_0_10px_rgba(91,255,181,0.15)]",
+    hoverShadow: "hover:shadow-[0_0_10px_rgba(91,255,181,0.15)]",
+  },
+  pm: {
+    text: "text-amber-primary",
+    border: "border-amber-primary",
+    bgSelected: "bg-amber-primary/8",
+    bgHover: "hover:bg-[#2a2a27]",
+    hoverBorder: "hover:border-amber-primary",
+    shadow: "shadow-[0_0_10px_rgba(245,158,11,0.15)]",
+    hoverShadow: "hover:shadow-[0_0_10px_rgba(245,158,11,0.15)]",
+  },
+  qa: {
+    text: "text-purple-400",
+    border: "border-purple-500",
+    bgSelected: "bg-purple-500/8",
+    bgHover: "hover:bg-[#2a2a27]",
+    hoverBorder: "hover:border-purple-400",
+    shadow: "shadow-[0_0_10px_rgba(168,85,247,0.15)]",
+    hoverShadow: "hover:shadow-[0_0_10px_rgba(168,85,247,0.15)]",
+  },
+  any: {
+    text: "text-coral-primary",
+    border: "border-coral-primary",
+    bgSelected: "bg-coral-primary/8",
+    bgHover: "hover:bg-[#2a2a27]",
+    hoverBorder: "hover:border-coral-primary",
+    shadow: "shadow-[0_0_10px_rgba(255,107,107,0.15)]",
+    hoverShadow: "hover:shadow-[0_0_10px_rgba(255,107,107,0.15)]",
   },
 } as const;
 
@@ -224,13 +264,15 @@ export default function PuzzlePanel({
 
   function optionClasses(id: string): string {
     const base =
-      "w-full relative flex items-start gap-3 p-3 rounded-none border cursor-pointer transition-all duration-150 font-mono text-xs select-none group text-left";
+      "w-full relative flex items-start gap-3 p-3 rounded-none border-[1px] cursor-pointer transition-all duration-150 font-mono text-xs select-none group text-left";
+
+    const factionColor = FACTION_COLORS[puzzle.role] ?? FACTION_COLORS.any;
 
     if (phase === "active") {
       const sel = isOptionSelected(id);
       return sel
-        ? `${base} border-cyan-primary bg-cyan-primary/10 text-cyan-primary shadow-[0_0_10px_rgba(91,255,181,0.15)]`
-        : `${base} border-[#3A3A4A] bg-[#0E0F17] hover:border-cyan-primary hover:bg-cyan-primary/5 text-zinc-300 hover:text-zinc-100`;
+        ? `${base} ${factionColor.border} ${factionColor.bgSelected} ${factionColor.text} ${factionColor.shadow}`
+        : `${base} border-[#3A3A4A] bg-[#232323] ${factionColor.bgHover} ${factionColor.hoverBorder} ${factionColor.hoverShadow} text-zinc-300 hover:text-zinc-100`;
     }
 
     const correct = isOptionCorrect(id);
@@ -373,7 +415,7 @@ export default function PuzzlePanel({
         <p className="font-sans text-[13px] text-zinc-400 leading-relaxed my-2">
           {puzzle.task}
           {puzzle.type === "multi" && phase === "active" && (
-            <span className="text-zinc-500 text-[12px] font-mono ml-1.5">
+            <span className="ml-1.5">
               (Select all that apply — multiple correct answers)
             </span>
           )}
@@ -385,53 +427,66 @@ export default function PuzzlePanel({
 
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pb-1">
-            {puzzle.options.map((opt) => (
-              <button
-                key={opt.id}
-                onClick={() => toggleOption(opt.id)}
-                disabled={phase !== "active"}
-                className={optionClasses(opt.id)}
-                aria-pressed={isOptionSelected(opt.id)}
-              >
-                {/* Selection indicator */}
-                <span
-                  className={`shrink-0 mt-0.5 w-4 h-4 rounded-none border flex items-center justify-center text-[10px] font-bold transition-colors ${
-                    phase === "active"
-                      ? isOptionSelected(opt.id)
-                        ? "border-cyan-primary text-cyan-primary bg-cyan-primary/20"
-                        : "border-zinc-800 text-transparent"
-                      : isOptionCorrect(opt.id)
-                      ? "border-cyan-primary text-cyan-primary bg-cyan-primary/20"
-                      : isOptionSelected(opt.id)
-                      ? "border-coral-primary text-coral-primary bg-coral-primary/20"
-                      : "border-zinc-900 text-transparent"
-                  }`}
+            {puzzle.options.map((opt, index) => {
+              const letter = String.fromCharCode(65 + index);
+              const factionColor = FACTION_COLORS[puzzle.role] ?? FACTION_COLORS.any;
+              return (
+                <button
+                  key={opt.id}
+                  onClick={() => toggleOption(opt.id)}
+                  disabled={phase !== "active"}
+                  className={optionClasses(opt.id)}
+                  aria-pressed={isOptionSelected(opt.id)}
                 >
-                  {phase !== "active" && isOptionCorrect(opt.id) ? "✓" : isOptionSelected(opt.id) ? (phase === "active" ? "·" : "✗") : ""}
-                </span>
-
-                {/* Label + optional code snippet */}
-                <span className="flex-grow text-left leading-relaxed">
-                  <span className="font-mono text-[11px]">{opt.label}</span>
-                  {opt.code && (
-                    <span className="block mt-1.5 text-[10px] text-zinc-400 bg-black/30 px-2 py-1 rounded-none border border-zinc-900 whitespace-pre font-mono">
-                      {opt.code}
+                  {/* Selection indicator */}
+                  {phase === "active" ? (
+                    isOptionSelected(opt.id) ? (
+                      <Check className={`shrink-0 mt-0.5 w-4 h-4 ${factionColor.text}`} />
+                    ) : (
+                      <span className="shrink-0 mt-0.5 w-4 h-4 rounded-none border border-zinc-650 bg-[#161614]" />
+                    )
+                  ) : (
+                    <span
+                      className={`shrink-0 mt-0.5 w-4 h-4 rounded-none border flex items-center justify-center text-[10px] font-bold transition-colors ${
+                        isOptionCorrect(opt.id)
+                          ? "border-cyan-primary text-cyan-primary bg-cyan-primary/20"
+                          : isOptionSelected(opt.id)
+                          ? "border-coral-primary text-coral-primary bg-coral-primary/20"
+                          : "border-zinc-900 text-transparent"
+                      }`}
+                    >
+                      {isOptionCorrect(opt.id) ? "✓" : isOptionSelected(opt.id) ? "✗" : ""}
                     </span>
                   )}
-                </span>
 
-                {/* Result icon */}
-                {phase !== "active" && (
-                  <span className="shrink-0 ml-auto">
-                    {isOptionCorrect(opt.id) ? (
-                      <CheckCircle className="w-3.5 h-3.5 text-cyan-primary" />
-                    ) : isOptionSelected(opt.id) ? (
-                      <XCircle className="w-3.5 h-3.5 text-coral-primary" />
-                    ) : null}
+                  {/* Label + optional code snippet */}
+                  <span className="flex-grow text-left leading-relaxed">
+                    <span className="flex items-baseline gap-2">
+                      <span className={`font-sans font-extrabold ${factionColor.text} text-xs shrink-0`}>
+                        {letter}
+                      </span>
+                      <span className="font-mono text-[11px]">{opt.label}</span>
+                    </span>
+                    {opt.code && (
+                      <span className="block mt-1.5 text-[10px] text-zinc-400 bg-black/30 px-2 py-1 rounded-none border border-zinc-900 whitespace-pre font-mono">
+                        {opt.code}
+                      </span>
+                    )}
                   </span>
-                )}
-              </button>
-            ))}
+
+                  {/* Result icon */}
+                  {phase !== "active" && (
+                    <span className="shrink-0 ml-auto">
+                      {isOptionCorrect(opt.id) ? (
+                        <CheckCircle className="w-3.5 h-3.5 text-cyan-primary" />
+                      ) : isOptionSelected(opt.id) ? (
+                        <XCircle className="w-3.5 h-3.5 text-coral-primary" />
+                      ) : null}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 

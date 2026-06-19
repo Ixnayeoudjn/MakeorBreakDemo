@@ -49,13 +49,13 @@ export default function Registry({ onSelectClass, selectedClass, takenClasses = 
         if (!isSelected) return "border-[#404040]/40";
         switch (element.toLowerCase()) {
             case "lightning":
-                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#5DCAA5]/10 border-brand-neon shadow-[0_0_30px_rgba(93,202,165,0.4)] scale-[1.02]";
+                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#5DCAA5]/10 border-brand-neon shadow-[0_0_30px_rgba(93,202,165,0.4)]";
             case "earth":
-                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#FFB347]/10 border-warning-amber shadow-[0_0_30px_rgba(255,179,71,0.4)] scale-[1.02]";
+                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#FFB347]/10 border-warning-amber shadow-[0_0_30px_rgba(255,179,71,0.4)]";
             case "ice":
-                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#7B9CFF]/15 border-accent-blue shadow-[0_0_30px_rgba(123,156,255,0.4)] scale-[1.02]";
+                return "bg-gradient-to-b from-[#16161a] via-[#16161a] to-[#7B9CFF]/15 border-accent-blue shadow-[0_0_30px_rgba(123,156,255,0.4)]";
             default:
-                return "border-zinc-800 scale-[1.02]";
+                return "border-zinc-800";
         }
     };
 

@@ -57,7 +57,7 @@ export default function PlayerPanel({
             <div className="flex flex-col items-center">
               {/* Card display */}
               {currentCard && (
-                <div className="w-full min-h-[110px] flex flex-col justify-between p-3 bg-zinc-950/60 transition-all duration-200">
+                <div className="w-full min-h-[155px] flex flex-col justify-between p-3 bg-[#16161a] border border-zinc-800 rounded-lg transition-all duration-200 shadow-lg">
                   <div className="flex justify-between items-start w-full gap-2">
                     <span className="font-display font-bold text-xs text-zinc-150 leading-tight">
                       {currentCard.name}
@@ -66,7 +66,7 @@ export default function PlayerPanel({
                       {currentCard.cost} AP
                     </span>
                   </div>
-                  <p className="text-[9px] text-zinc-500 leading-normal my-2 line-clamp-1 hover:line-clamp-none transition-all duration-200 cursor-help" title={currentCard.effect}>
+                  <p className="text-[10px] text-zinc-400 leading-normal my-2" title={currentCard.effect}>
                     {currentCard.effect}
                   </p>
 
