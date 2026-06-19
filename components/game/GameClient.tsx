@@ -391,7 +391,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
       <div className="scanline-overlay" />
 
       {/* HUD: Top Bar */}
-      <MatchTopBar code={code} />
+      <MatchTopBar code={code} ticketsSolved={seenIds.length} />
 
       {/* Main Interface: Multi-Panel Grid (25% / 75%) */}
       <main className="fixed inset-0 top-[88px] bottom-14 grid grid-cols-[25%_75%] gap-4 p-4 overflow-hidden bg-[#0D0D14]">
@@ -399,7 +399,7 @@ export default function GameClient({ code, classId }: GameClientProps) {
         {/* Left Section - Unified Team Sidebar */}
         <aside className="h-full flex flex-col bg-[#0D0D14]/40 backdrop-blur-md border-r border-zinc-900/50 transition-all duration-300 overflow-hidden">
           {/* Player stats section */}
-          <div className="flex-shrink-0 overflow-y-auto border-b border-zinc-900/50 max-h-[60%]">
+          <div className="flex-shrink-0 overflow-y-auto border-b-2 border-zinc-800/80 max-h-[60%] bg-zinc-950/20">
             <PlayerPanel
               ap={mainPlayer.ap}
               cards={mainPlayer.cards || []}
@@ -593,7 +593,7 @@ function SpectatorView({ activePlayerName, activePlayerClassId, puzzle }: Specta
           <h2 className="font-display font-bold text-base text-zinc-200 leading-tight">
             {puzzle.title}
           </h2>
-          <p className="text-zinc-400/70 text-xs leading-relaxed font-sans">
+          <p className="text-white text-sm leading-relaxed font-sans font-medium text-justify w-full">
             {puzzle.scenario}
           </p>
           {puzzle.brokenCode && (

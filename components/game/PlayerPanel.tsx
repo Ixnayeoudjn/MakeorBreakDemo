@@ -66,7 +66,7 @@ export default function PlayerPanel({
                       {currentCard.cost} AP
                     </span>
                   </div>
-                  <p className="text-[9px] text-zinc-500 leading-normal my-2">
+                  <p className="text-[9px] text-zinc-500 leading-normal my-2 line-clamp-1 hover:line-clamp-none transition-all duration-200 cursor-help" title={currentCard.effect}>
                     {currentCard.effect}
                   </p>
 
@@ -98,7 +98,7 @@ export default function PlayerPanel({
                       onClick={() => handlePlayCard(currentCard.id)}
                       className="w-full text-center py-1.5 font-mono text-[9px] uppercase tracking-wider font-bold border border-zinc-800 bg-zinc-900/60 hover:bg-cyan-primary hover:text-workspace hover:border-cyan-primary disabled:opacity-30 disabled:hover:bg-zinc-900/60 disabled:hover:text-amber-primary disabled:hover:border-zinc-800 transition-colors"
                     >
-                      Commit Action
+                      Play Card
                     </button>
                   )}
                 </div>
@@ -106,21 +106,21 @@ export default function PlayerPanel({
 
               {/* Selector arrows */}
               {cards.length > 1 && (
-                <div className="flex items-center justify-between w-full mt-2.5 px-2">
+                <div className="flex items-center justify-between w-full mt-3.5 px-1">
                   <button
                     onClick={prevCard}
-                    className="p-1 hover:text-cyan-primary text-zinc-500 transition-colors cursor-pointer"
+                    className="p-1 hover:text-cyan-primary text-zinc-400 bg-zinc-900/80 border border-zinc-800 hover:border-cyan-primary/30 transition-all cursor-pointer"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
-                  <span className="font-mono text-[9px] text-zinc-500">
+                  <span className="font-mono text-[10px] font-bold text-cyan-primary bg-cyan-primary/10 border border-cyan-primary/20 px-2.5 py-0.5 rounded-sm tracking-wider">
                     {cardIndex + 1} / {cards.length}
                   </span>
                   <button
                     onClick={nextCard}
-                    className="p-1 hover:text-cyan-primary text-zinc-500 transition-colors cursor-pointer"
+                    className="p-1 hover:text-cyan-primary text-zinc-400 bg-zinc-900/80 border border-zinc-800 hover:border-cyan-primary/30 transition-all cursor-pointer"
                   >
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}

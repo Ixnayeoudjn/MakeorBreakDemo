@@ -313,9 +313,9 @@ export default function PuzzlePanel({
 
       {/* ── Scrollable Content ────────────────────────────────────────────── */}
       <div className="flex-grow overflow-y-auto px-5 py-3 space-y-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-850">
-        {/* Scenario / Description (70% opacity, max-width 680px, padding) */}
+        {/* Scenario / Description (white, text-sm, text-justify, w-full, padding) */}
         <div className="py-0.5">
-          <p className="text-zinc-200/70 text-xs leading-relaxed font-sans font-medium max-w-[680px]">
+          <p className="text-white text-sm leading-relaxed font-sans font-medium text-justify w-full">
             {puzzle.scenario}
           </p>
         </div>
