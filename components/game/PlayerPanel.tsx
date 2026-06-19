@@ -1,50 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import AnimatedSprite from "@/components/character/AnimatedSprite";
-import { CHARACTER_CLASSES, ClassId } from "@/lib/game/characters";
+import { useState } from "react";
 import { Card } from "@/lib/game/cards";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CROSS_PLAYER_CARD_IDS } from "@/lib/game/constants";
 import { Player } from "@/lib/game/types";
 
 interface PlayerPanelProps {
-  classId: ClassId;
-  displayName: string;
-  hp: number;
   ap: number;
   cards: Card[];
-  isActive: boolean;
   teammates?: Player[];
   onPlayCard: (cardId: string, targetPlayerId?: string) => void;
 }
 
 
 export default function PlayerPanel({
-  classId,
-  displayName,
-  hp,
   ap,
   cards,
-  isActive,
   teammates = [],
   onPlayCard,
 }: PlayerPanelProps) {
-  const characterDef = CHARACTER_CLASSES[classId] || CHARACTER_CLASSES["webdev"];
-
-  // Portrait reactivity states
-  const [damageAnim, setDamageAnim] = useState(false);
-  const [glowAnim, setGlowAnim] = useState(false);
-  const prevHpRef = useRef(hp);
-
-  useEffect(() => {
-    if (hp < prevHpRef.current) {
-      setDamageAnim(true);
-      const t = setTimeout(() => setDamageAnim(false), 600);
-      return () => clearTimeout(t);
-    }
-    prevHpRef.current = hp;
-  }, [hp]);
 
   // Card carousel state
   const [cardIndex, setCardIndex] = useState(0);
@@ -52,8 +27,6 @@ export default function PlayerPanel({
   const clampedCardIndex = Math.min(cardIndex, Math.max(0, cards.length - 1));
 
   const handlePlayCard = (cardId: string, targetPlayerId?: string) => {
-    setGlowAnim(true);
-    setTimeout(() => setGlowAnim(false), 500);
     onPlayCard(cardId, targetPlayerId);
   };
 

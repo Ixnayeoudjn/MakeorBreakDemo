@@ -7,7 +7,6 @@ import PlayerPanel from "./PlayerPanel";
 import TeamPanel from "./TeamPanel";
 import EventLogPanel from "./EventLogPanel";
 import PuzzlePanel from "./PuzzlePanel";
-import { ClassId } from "@/lib/game/characters";
 import { getPuzzleById } from "@/lib/game/puzzles";
 import type { Puzzle } from "@/lib/game/puzzles/types";
 import { Player } from "@/lib/game/types";
@@ -402,12 +401,8 @@ export default function GameClient({ code, classId }: GameClientProps) {
           {/* Player stats section */}
           <div className="flex-shrink-0 overflow-y-auto border-b border-zinc-900/50 max-h-[60%]">
             <PlayerPanel
-              classId={classId as ClassId}
-              displayName={mainPlayer.displayName}
-              hp={mainPlayer.hp}
               ap={mainPlayer.ap}
               cards={mainPlayer.cards || []}
-              isActive={isMyTurn}
               teammates={teammates}
               onPlayCard={(cardId, targetPlayerId) => handlePlayCard(mainPlayer.id, cardId, targetPlayerId)}
             />
